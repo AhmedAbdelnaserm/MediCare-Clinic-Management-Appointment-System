@@ -1,0 +1,171 @@
+@model DoctorSearchViewModel
+@{
+    ViewData["Title"] = "Find a Doctor";
+    ViewData["PageTitle"] = "Find a Doctor";
+    ViewData["PageIcon"] = "stethoscope";
+    ViewData["RoleLabel"] = "Patient";
+
+    string Initials(string name)
+    {
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).ToList();
+
+        return parts.Count == 0 ? "MC" : string.Concat(parts.Select(part => char.ToUpperInvariant(part[0])));
+    }
+
+    string DoctorTitle(string name) =>
+        name.StartsWith("Dr", StringComparison.OrdinalIgnoreCase) ? name : $"Dr. {name}";
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Find a Doctor</h1>
+        <p class="page-sub">Search by doctor name, specialization, or a specific clinic</p>
+    </div>
+
+    <div class="page-head-right">
+        <a class="btn-ghost" asp-area="Patient" asp-controller="Appointments" asp-action="Index">
+            @DashIcon.Render("calendar", 15)
+            My appointments
+        </a>
+    </div>
+</div>
+
+<section class="panel mb-3">
+    <form class="filter-bar" method="get" asp-area="Patient" asp-controller="Doctors" asp-action="Index">
+        <div class="field">
+            <label for="q">Doctor, specialty or clinic</label>
+            <input class="input" id="q" name="q" value="@Model.Term" placeholder="e.g. cardiology, City Care, Ahmed" />
+        </div>
+
+        <div class="field">
+            <label for="specializationId">Specialization</label>
+            <select class="select" id="specializationId" name="specializationId">
+                <option value="">All specializations</option>
+                @foreach (var specialization in Model.Specializations)
+                {
+                    <option value="@specialization.Id" selected="@(Model.SpecializationId == specialization.Id)">@specialization.Name</option>
+                }
+            </select>
+        </div>
+
+        <div class="field">
+            <label for="clinicId">Clinic</label>
+            <select class="select" id="clinicId" name="clinicId">
+                <option value="">All clinics</option>
+                @foreach (var clinic in Model.Clinics)
+                {
+                    <option value="@clinic.Id" selected="@(Model.ClinicId == clinic.Id)">@clinic.Name</option>
+                }
+            </select>
+        </div>
+
+        <button type="submit" class="btn-primary">
+            @DashIcon.Render("search", 15)
+            Search
+        </button>
+
+        @if (Model.HasFilters)
+        {
+            <a class="btn-ghost" asp-area="Patient" asp-controller="Doctors" asp-action="Index">Clear</a>
+        }
+    </form>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div>
+            <div class="row-title">@Model.Error</div>
+            <div class="row-sub">Try again, or search with a different term.</div>
+        </div>
+    </div>
+}
+
+<div class="panel-grid panel-grid--2b">
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title">Doctors</h2>
+            <span class="panel-link">@Model.Doctors.Count result(s)</span>
+        </div>
+
+        @if (Model.Doctors.Count > 0)
+        {
+            <div class="card-grid card-grid--2">
+                @foreach (var doctor in Model.Doctors)
+                {
+                    <article class="entity-card" data-searchable="@doctor.DoctorName @doctor.SpecializationName">
+                        <div class="entity-head">
+                            <span class="avatar avatar--lg">@Initials(doctor.DoctorName)</span>
+                            <div class="row-main">
+                                <div class="entity-name">@DoctorTitle(doctor.DoctorName)</div>
+                                <div class="entity-sub">@doctor.SpecializationName</div>
+                            </div>
+                        </div>
+
+                        @if (doctor.Clinics.Count > 0)
+                        {
+                            <div class="chip-row">
+                                @foreach (var clinic in doctor.Clinics)
+                                {
+                                    <span class="chip-soft">@DashIcon.Render("clinic", 12) @clinic</span>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="entity-sub">Not assigned to a clinic yet</div>
+                        }
+
+                        <div class="entity-foot">
+                            <div class="entity-fee">
+                                @doctor.ConsultationFee.ToString("0.##") <span>EGP / visit</span>
+                            </div>
+                            <span class="btn-ghost is-soon" title="Booking screen is coming soon">Book</span>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                @DashIcon.Render("stethoscope", 22)
+                <span>No doctors match this search. Try another name, specialty or clinic.</span>
+            </div>
+        }
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title">Clinics</h2>
+            <span class="panel-link">@Model.ClinicResults.Count result(s)</span>
+        </div>
+
+        @if (Model.ClinicResults.Count > 0)
+        {
+            <div class="row-list">
+                @foreach (var clinic in Model.ClinicResults)
+                {
+                    <div class="row-item" data-searchable="@clinic.Name @clinic.AreaName @clinic.Address">
+                        <span class="stat-icon stat-icon--green">@DashIcon.Render("clinic", 17)</span>
+                        <div class="row-main">
+                            <div class="row-title">@clinic.Name</div>
+                            <div class="row-sub">
+                                @(string.IsNullOrWhiteSpace(clinic.AreaName) ? clinic.Address : $"{clinic.AreaName} - {clinic.Address}")
+                            </div>
+                        </div>
+                        <span class="badge badge--muted">@clinic.DoctorsCount doctor(s)</span>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                @DashIcon.Render("clinic", 22)
+                <span>Search by clinic name or area to see clinics here.</span>
+            </div>
+        }
+    </section>
+</div>

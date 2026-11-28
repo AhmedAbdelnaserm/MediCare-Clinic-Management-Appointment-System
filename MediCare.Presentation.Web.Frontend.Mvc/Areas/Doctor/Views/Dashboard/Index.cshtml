@@ -1,0 +1,147 @@
+@model DoctorDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["PageTitle"] = "Doctor Dashboard";
+    ViewData["PageIcon"] = "stethoscope";
+    ViewData["DisplayName"] = Model.DisplayName;
+    ViewData["RoleLabel"] = Model.RoleLabel;
+
+    var doctorName = Model.DisplayName.StartsWith("Dr", StringComparison.OrdinalIgnoreCase)
+        ? Model.DisplayName
+        : $"Dr. {Model.DisplayName}";
+
+    var subtitleParts = new List<string>();
+
+    if (!string.IsNullOrWhiteSpace(Model.Specialty))
+    {
+        subtitleParts.Add(Model.Specialty);
+    }
+
+    if (!string.IsNullOrWhiteSpace(Model.ClinicName))
+    {
+        subtitleParts.Add(Model.ClinicName);
+    }
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Welcome, @doctorName 👋</h1>
+        <p class="page-sub">@(subtitleParts.Count > 0 ? string.Join(" · ", subtitleParts) : "Your clinic schedule at a glance")</p>
+    </div>
+
+    <div class="page-head-right">
+        <span class="chip">
+            @DashIcon.Render("calendar", 15)
+            @DateTime.Now.ToString("ddd, MMM d, yyyy")
+        </span>
+    </div>
+</div>
+
+<div class="stat-grid">
+    @foreach (var stat in Model.Stats)
+    {
+        <div class="stat-card">
+            <span class="stat-icon stat-icon--@stat.Tone">
+                @DashIcon.Render(stat.Icon, 20)
+            </span>
+            <div>
+                <div class="stat-label">@stat.Label</div>
+                <div class="stat-value">@stat.Value</div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="panel-grid panel-grid--2">
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title">Today's Schedule</h2>
+        </div>
+
+        @if (Model.TodaySchedule.Count > 0)
+        {
+            <div class="row-list">
+                @foreach (var appointment in Model.TodaySchedule)
+                {
+                    <div class="row-item @(appointment.Highlight ? "row-item--active" : string.Empty)"
+                         data-searchable="@appointment.PatientName @appointment.SubText @appointment.StatusLabel">
+                        <span class="row-time">@appointment.Time</span>
+                        <span class="avatar avatar--sm">@appointment.Initials</span>
+                        <div class="row-main">
+                            <div class="row-title">@appointment.PatientName</div>
+                            <div class="row-sub">@appointment.SubText</div>
+                        </div>
+                        <span class="badge badge--@appointment.StatusTone">@appointment.StatusLabel</span>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                @DashIcon.Render("clock", 22)
+                <span>No appointments on your schedule today.</span>
+            </div>
+        }
+    </section>
+
+    <div class="stack">
+        <section class="panel">
+            <div class="panel-head">
+                <h2 class="panel-title">Quick Actions</h2>
+            </div>
+
+            <div class="quick-grid">
+                                <a class="quick-card" asp-area="Doctor" asp-controller="Patients" asp-action="Record">
+                    <span class="quick-icon stat-icon--violet">@DashIcon.Render("file-text", 17)</span>
+                    <span class="quick-label">New Medical Record</span>
+                </a>
+
+                <a class="quick-card" asp-area="Doctor" asp-controller="Patients" asp-action="Record">
+                    <span class="quick-icon stat-icon--green">@DashIcon.Render("pill", 17)</span>
+                    <span class="quick-label">Create Prescription</span>
+                </a>
+
+                <a class="quick-card" asp-area="Doctor" asp-controller="Patients" asp-action="Index">
+                    <span class="quick-icon stat-icon--blue">@DashIcon.Render("users", 17)</span>
+                    <span class="quick-label">My Patients</span>
+                </a>
+
+                <a class="quick-card" asp-area="Doctor" asp-controller="Schedule" asp-action="Index">
+                    <span class="quick-icon stat-icon--orange">@DashIcon.Render("clock", 17)</span>
+                    <span class="quick-label">My Schedule</span>
+                </a>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2 class="panel-title">Appointments Status</h2>
+            </div>
+
+            @if (Model.HasStatus)
+            {
+                <div class="donut-box">
+                    @DashboardChart.Donut(Model.StatusBreakdown, Model.StatusTotal, "Today")
+                    <div class="legend">
+                        @foreach (var slice in Model.StatusBreakdown)
+                        {
+                            <div class="legend-row">
+                                <span class="legend-dot" style="background:@slice.Color"></span>
+                                <span>@slice.Label</span>
+                                <span class="legend-value">@slice.Percent.ToString("0.#")%</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    @DashIcon.Render("activity", 22)
+                    <span>No appointments today.</span>
+                </div>
+            }
+        </section>
+    </div>
+</div>

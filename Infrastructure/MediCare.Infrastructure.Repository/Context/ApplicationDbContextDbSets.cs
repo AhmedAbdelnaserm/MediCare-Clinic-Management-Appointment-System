@@ -22,6 +22,7 @@ namespace MediCare.Infrastructure.Repository.Context
         public DbSet<WorkingHour> WorkingHours { get; set; }
         public DbSet<UploadedAttachment> UploadedAttachments { get; set; }
         public DbSet<ClinicStaff> ClinicStaffs { get; set; }
+        public DbSet<Notification> Notifications { get; set; }
 
         #endregion
     }

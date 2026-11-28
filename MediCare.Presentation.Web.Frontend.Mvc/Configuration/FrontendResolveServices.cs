@@ -5,6 +5,7 @@ using MediCare.Common.Interface;
 using MediCare.IApplication.BackEnd.IAppService;
 using MediCare.IApplication.Identity.IAppService;
 using MediCare.Presentation.Shared.Services;
+using MediCare.Presentation.Web.Frontend.Mvc.Services;
 
 namespace MediCare.Presentation.Web.Frontend.Mvc.Configuration;
 
@@ -19,6 +20,13 @@ public static class FrontendResolveServices
         services.AddScoped<IClinicAppService, ClinicAppService>();
         services.AddScoped<IClinicAdminAppService, ClinicAdminAppService>();
         services.AddScoped<IClinicDoctorAppService, ClinicDoctorAppService>();
+        services.AddScoped<IAppointmentAppService, AppointmentAppService>();
+        services.AddScoped<IDoctorDirectoryAppService, DoctorDirectoryAppService>();
+        services.AddScoped<IMedicalRecordAppService, MedicalRecordAppService>();
+        services.AddScoped<INotificationAppService, NotificationAppService>();
+        services.AddScoped<INotificationPublisher, NotificationPublisher>();
+        services.AddScoped<IClinicAppointmentAppService, ClinicAppointmentAppService>();
+        services.AddScoped<ISlotGenerationAppService, SlotGenerationAppService>();
 
         services.AddAutoMapper(
             cfg => { },
@@ -27,6 +35,8 @@ public static class FrontendResolveServices
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
+        services.AddScoped<IFileStorageService, FileStorageService>();
+        services.AddScoped<IDashboardService, DashboardService>();
 
         return services;
     }

@@ -1,0 +1,165 @@
+@model DoctorScheduleViewModel
+@{
+    ViewData["Title"] = "My Schedule";
+    ViewData["PageTitle"] = "My Schedule";
+    ViewData["PageIcon"] = "clock";
+    ViewData["RoleLabel"] = "Doctor";
+
+    var dayOptions = new[] { 7, 14, 30 };
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">My Schedule</h1>
+        <p class="page-sub">Working hours per clinic, as set by the clinic admin</p>
+    </div>
+</div>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--green">@DashIcon.Render("check", 20)</span>
+        <div>
+            <div class="row-title">@success</div>
+        </div>
+    </div>
+}
+
+@if (TempData["Error"] is string failure)
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div>
+            <div class="row-title">@failure</div>
+        </div>
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div>
+            <div class="row-title">@Model.Error</div>
+            <div class="row-sub">This screen needs a doctor profile linked to your account.</div>
+        </div>
+    </div>
+}
+
+@if (Model.Items.Count == 0)
+{
+    <section class="panel">
+        <div class="empty-state">
+            @DashIcon.Render("clock", 22)
+            <span>No working hours assigned yet. A clinic admin can add them from Manage Doctors.</span>
+        </div>
+    </section>
+}
+else
+{
+    <div class="card-grid">
+        @foreach (var clinic in Model.ByClinic)
+        {
+            <section class="entity-card">
+                <div class="entity-head">
+                    <span class="stat-icon stat-icon--blue">@DashIcon.Render("clinic", 18)</span>
+                    <div class="row-main">
+                        <div class="entity-name">@clinic.Key</div>
+                        <div class="entity-sub">@clinic.Count() working day(s) · @clinic.First().ConsultationDurationMinutes min per visit</div>
+                    </div>
+                </div>
+
+                <div class="row-list">
+                    @foreach (var item in clinic.OrderBy(entry => entry.DayOfWeek).ThenBy(entry => entry.StartTime))
+                    {
+                        <div class="row-item">
+                            <span class="row-time">@item.DayOfWeek.ToString().Substring(0, 3)</span>
+                            <div class="row-main">
+                                <div class="row-title">@item.StartTime.ToString("hh:mm tt") - @item.EndTime.ToString("hh:mm tt")</div>
+                                <div class="row-sub">@item.DayOfWeek</div>
+                            </div>
+                            @if (!item.IsActive)
+                            {
+                                <span class="badge badge--muted">Inactive</span>
+                            }
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+}
+
+<section class="panel">
+    <div class="panel-head">
+        <div>
+            <h2 class="panel-title">Bookable slots</h2>
+            <p class="panel-sub">Open slots for patients, built from these working hours. Booked slots are never changed.</p>
+        </div>
+    </div>
+
+    @if (Model.SlotOverview.Count == 0)
+    {
+        <div class="empty-state">
+            @DashIcon.Render("clock", 22)
+            <span>No clinic is linked to your doctor profile yet.</span>
+        </div>
+    }
+    else
+    {
+        <table class="dash-table">
+            <thead>
+                <tr>
+                    <th>Clinic</th>
+                    <th>Working days</th>
+                    <th>Visit</th>
+                    <th>Open slots</th>
+                    <th>Next open slot</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.SlotOverview)
+                {
+                    <tr data-searchable="@row.ClinicName @row.WorkingDays">
+                        <td class="cell-strong">@row.ClinicName</td>
+                        <td>@row.WorkingDays</td>
+                        <td>@row.ConsultationDurationMinutes min</td>
+                        <td>
+                            @if (row.AvailableSlots > 0)
+                            {
+                                <span class="badge badge--confirmed">@row.AvailableSlots</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge--muted">None</span>
+                            }
+                        </td>
+                        <td>
+                            @if (row.NextAvailableAt.HasValue)
+                            {
+                                <span>@row.NextAvailableAt.Value.ToString("ddd d MMM, hh:mm tt")</span>
+                            }
+                            else
+                            {
+                                <span class="cell-muted">Generate slots to open booking</span>
+                            }
+                        </td>
+                        <td>
+                            <form method="post" asp-area="Doctor" asp-controller="Schedule" asp-action="Generate" class="m-0">
+                                <input type="hidden" name="clinicDoctorId" value="@row.ClinicDoctorId" />
+                                <select class="select" name="days" aria-label="Range">
+                                    @foreach (var option in dayOptions)
+                                    {
+                                        <option value="@option" selected="@(Model.Days == option)">@option days</option>
+                                    }
+                                </select>
+                                <button type="submit" class="btn-ghost">Generate</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>

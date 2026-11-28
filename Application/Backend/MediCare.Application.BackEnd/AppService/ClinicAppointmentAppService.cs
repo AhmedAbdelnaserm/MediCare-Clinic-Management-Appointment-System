@@ -1,0 +1,407 @@
+using AutoMapper;
+using MediCare.Application.BackEnd.Base;
+using MediCare.Application.BackEnd.Dto.AppointmentDto;
+using MediCare.Application.BackEnd.Dto.ClinicAppointmentDto;
+using MediCare.Application.BackEnd.Localization;
+using MediCare.Common.Dto;
+using MediCare.Common.Enum;
+using MediCare.Common.Interface;
+using MediCare.Core.Entity.Entity;
+using MediCare.Core.IRepository.IUnitOfWork;
+using MediCare.IApplication.BackEnd.IAppService;
+using Microsoft.Extensions.Logging;
+
+namespace MediCare.Application.BackEnd.AppService;
+
+/// <summary>
+/// Clinic side of the booking desk. Every query is scoped to the clinic of the
+/// signed in clinic admin, so an id coming from a URL can never reach another
+/// clinic's patients or appointments.
+/// </summary>
+public class ClinicAppointmentAppService : BaseAppService, IClinicAppointmentAppService
+{
+    private const int NotDeleted = (int)DeleteStatusEnum.NotDeleted;
+
+    private readonly INotificationPublisher _notifications;
+
+    public ClinicAppointmentAppService(
+        IMapper mapper,
+        ILocalizationService localization,
+        ILogger<ClinicAppointmentAppService> logger,
+        IUnitOfWork unitOfWork,
+        ICurrentUserService currentUser,
+        INotificationPublisher notifications)
+        : base(mapper, localization, logger, unitOfWork, currentUser)
+    {
+        _notifications = notifications;
+    }
+
+    public async Task<ResponseDto<List<AppointmentDto>>> GetClinicAppointments(
+        string? scope = null, int? statusId = null, string? term = null)
+    {
+        var response = new ResponseDto<List<AppointmentDto>>();
+
+        var staff = await GetCurrentStaff();
+
+        if (staff == null)
+            return response.GetErrorResponse("Clinic admin was not found for the current user.");
+
+        var appointments = await UnitOfWork.AppointmentRepository.GetByClinicId(staff.ClinicId);
+
+        var filtered = ApplyScope(appointments, scope);
+
+        if (statusId.HasValue)
+            filtered = filtered.Where(item => item.AppointmentStatusId == statusId.Value);
+
+        if (!string.IsNullOrWhiteSpace(term))
+        {
+            var needle = term.Trim();
+
+            filtered = filtered.Where(item =>
+                (item.Patient?.User?.FullName ?? string.Empty).Contains(needle, StringComparison.OrdinalIgnoreCase)
+                || (item.Slot?.ClinicDoctor?.Doctor?.User?.FullName ?? string.Empty).Contains(needle, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return response.GetSuccessResponse(filtered.Select(MapToDto).ToList(), Localization.GeneralSuccess);
+    }
+
+    public async Task<ResponseDto<List<ClinicPatientDto>>> GetClinicPatients(string? term = null)
+    {
+        var response = new ResponseDto<List<ClinicPatientDto>>();
+
+        var staff = await GetCurrentStaff();
+
+        if (staff == null)
+            return response.GetErrorResponse("Clinic admin was not found for the current user.");
+
+        var appointments = await UnitOfWork.AppointmentRepository.GetByClinicId(staff.ClinicId);
+
+        var now = DateTime.Now;
+
+        var patients = appointments
+            .Where(appointment => appointment.Patient != null)
+            .GroupBy(appointment => appointment.PatientId)
+            .Select(group => new ClinicPatientDto
+            {
+                PatientId = group.Key,
+                PatientName = DisplayName(group.First().Patient?.User?.FullName),
+                PhoneNumber = group.First().Patient?.User?.PhoneNumber,
+                Gender = group.First().Patient?.GenderId,
+                AppointmentsCount = group.Count(),
+                LastVisitAt = group
+                    .Where(appointment => appointment.StartAt < now)
+                    .Select(appointment => (DateTime?)appointment.StartAt)
+                    .Max(),
+                NextVisitAt = group
+                    .Where(appointment => appointment.StartAt >= now
+                                          && appointment.AppointmentStatusId == (int)AppointmentStatus.Confirmed)
+                    .Select(appointment => (DateTime?)appointment.StartAt)
+                    .Min()
+            })
+            .OrderBy(patient => patient.PatientName)
+            .ToList();
+
+        if (!string.IsNullOrWhiteSpace(term))
+        {
+            var needle = term.Trim();
+
+            patients = patients
+                .Where(patient => patient.PatientName.Contains(needle, StringComparison.OrdinalIgnoreCase)
+                                  || (patient.PhoneNumber ?? string.Empty).Contains(needle, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+
+        return response.GetSuccessResponse(patients, Localization.GeneralSuccess);
+    }
+
+    public async Task<ResponseDto<List<ClinicSlotDto>>> GetBookableSlots(int? doctorId = null, DateTime? date = null)
+    {
+        var response = new ResponseDto<List<ClinicSlotDto>>();
+
+        var staff = await GetCurrentStaff();
+
+        if (staff == null)
+            return response.GetErrorResponse("Clinic admin was not found for the current user.");
+
+        var day = (date ?? DateTime.Today).Date;
+        var dayEnd = day.AddDays(1);
+
+        var slots = await UnitOfWork.SlotRepository.GetAvailableByClinicId(staff.ClinicId, day);
+
+        var filtered = slots.Where(slot => slot.SlotDateTime < dayEnd);
+
+        if (doctorId.HasValue)
+            filtered = filtered.Where(slot => slot.ClinicDoctor?.DoctorId == doctorId.Value);
+
+        var result = filtered
+            .OrderBy(slot => slot.SlotDateTime)
+            .Take(200)
+            .Select(slot => new ClinicSlotDto
+            {
+                SlotId = slot.SlotId,
+                DoctorId = slot.ClinicDoctor?.DoctorId ?? 0,
+                DoctorName = DisplayName(slot.ClinicDoctor?.Doctor?.User?.FullName),
+                SpecializationName = SpecializationName(slot.ClinicDoctor?.Doctor?.Specialization),
+                StartAt = slot.SlotDateTime,
+                DurationMinutes = slot.ClinicDoctor?.ConsultationDurationMinutes ?? 30
+            })
+            .ToList();
+
+        return response.GetSuccessResponse(result, Localization.GeneralSuccess);
+    }
+
+    public async Task<ResponseDto<AppointmentDto>> BookAppointment(BookClinicAppointmentRequestDto request)
+    {
+        var response = new ResponseDto<AppointmentDto>();
+
+        if (request == null || request.PatientId <= default(int) || request.SlotId <= default(int))
+            return response.GetErrorResponse("Choose a patient and a free slot.");
+
+        var staff = await GetCurrentStaff();
+
+        if (staff == null)
+            return response.GetErrorResponse("Clinic admin was not found for the current user.");
+
+        var slot = await UnitOfWork.SlotRepository.FirstOrDefaultAsync(
+            item => item.SlotId == request.SlotId && item.DeleteStatusId == NotDeleted,
+            "ClinicDoctor.Doctor.User,ClinicDoctor.Doctor.Specialization,ClinicDoctor.Clinic");
+
+        if (slot == null)
+            return response.GetErrorResponse("This slot was not found.");
+
+        if (slot.ClinicDoctor?.ClinicId != staff.ClinicId)
+            return response.GetErrorResponse("This slot belongs to another clinic.");
+
+        if (!slot.IsAvailable)
+            return response.GetErrorResponse("This slot is already booked.");
+
+        var patient = await UnitOfWork.PatientRepository.GetPatient(request.PatientId);
+
+        if (patient == null)
+            return response.GetErrorResponse("This patient was not found.");
+
+        var clash = await UnitOfWork.AppointmentRepository.GetWhereAsync(
+            item => item.PatientId == patient.PatientId
+                    && item.StartAt == slot.SlotDateTime
+                    && item.AppointmentStatusId != (int)AppointmentStatus.Cancelled
+                    && item.DeleteStatusId == NotDeleted);
+
+        if (clash.Count > 0)
+            return response.GetErrorResponse("This patient already has an appointment at that time.");
+
+        var duration = slot.ClinicDoctor?.ConsultationDurationMinutes ?? 30;
+        var userId = CurrentUser.UserId;
+
+        var appointment = new Appointment
+        {
+            PatientId = patient.PatientId,
+            SlotId = slot.SlotId,
+            StartAt = slot.SlotDateTime,
+            EndAt = slot.SlotDateTime.AddMinutes(duration <= 0 ? 30 : duration),
+            AppointmentStatusId = (int)AppointmentStatus.Confirmed,
+            BookedByUserId = userId,
+            CreationTime = DateTime.UtcNow,
+            CreatorUserId = userId,
+            DeleteStatusId = NotDeleted
+        };
+
+        slot.IsAvailable = false;
+
+        try
+        {
+            await UnitOfWork.AppointmentRepository.CreateAsync(appointment);
+
+            UnitOfWork.SlotRepository.Update(slot);
+
+            await UnitOfWork.Commit();
+
+            var when = appointment.StartAt.ToString("ddd d MMM, hh:mm tt");
+            var doctorName = DisplayName(slot.ClinicDoctor?.Doctor?.User?.FullName);
+
+            await _notifications.PublishAsync(
+                patient.UserId,
+                "Appointment booked",
+                $"{doctorName} · {when} · {ClinicName(slot.ClinicDoctor?.Clinic)}",
+                "/Patient/Appointments",
+                "calendar-check",
+                "blue",
+                "appointment");
+
+            await _notifications.PublishAsync(
+                slot.ClinicDoctor?.Doctor?.UserId,
+                "New booking at the clinic",
+                $"{DisplayName(patient.User?.FullName)} · {when}",
+                "/Doctor/Appointments",
+                "calendar-plus",
+                "violet",
+                "appointment");
+
+            await UnitOfWork.Commit();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Booking slot {SlotId} for patient {PatientId} failed", slot.SlotId, patient.PatientId);
+
+            return response.GetErrorResponse("The appointment could not be booked. Please try again.");
+        }
+
+        appointment.Patient = patient;
+        appointment.Slot = slot;
+
+        return response.GetSuccessResponse(MapToDto(appointment), "The appointment was booked.");
+    }
+
+    public async Task<ResponseDto<bool>> CancelAppointment(int appointmentId, string? reason = null)
+    {
+        var response = new ResponseDto<bool>();
+
+        if (appointmentId <= default(int))
+            return response.GetErrorResponse(Localization.InvalidData);
+
+        var staff = await GetCurrentStaff();
+
+        if (staff == null)
+            return response.GetErrorResponse("Clinic admin was not found for the current user.");
+
+        var appointment = await UnitOfWork.AppointmentRepository.GetAppointment(appointmentId);
+
+        if (appointment == null)
+            return response.GetErrorResponse("This appointment was not found.");
+
+        if (appointment.Slot?.ClinicDoctor?.ClinicId != staff.ClinicId)
+            return response.GetErrorResponse("This appointment belongs to another clinic.");
+
+        if (appointment.AppointmentStatusId == (int)AppointmentStatus.Cancelled)
+            return response.GetErrorResponse("This appointment is already cancelled.");
+
+        if (appointment.AppointmentStatusId == (int)AppointmentStatus.Completed)
+            return response.GetErrorResponse("A completed visit cannot be cancelled.");
+
+        var userId = CurrentUser.UserId;
+
+        appointment.AppointmentStatusId = (int)AppointmentStatus.Cancelled;
+        appointment.CancelledAtUtc = DateTime.UtcNow;
+        appointment.CancellationReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        appointment.LastModificationTime = DateTime.UtcNow;
+        appointment.LastModifierUserId = userId;
+
+        UnitOfWork.AppointmentRepository.Update(appointment);
+
+        var slot = await UnitOfWork.SlotRepository.FirstOrDefaultAsync(item => item.SlotId == appointment.SlotId);
+
+        // Only a slot that has not happened yet goes back to the pool.
+        if (slot != null && slot.SlotDateTime > DateTime.Now)
+        {
+            slot.IsAvailable = true;
+
+            UnitOfWork.SlotRepository.Update(slot);
+        }
+
+        try
+        {
+            await _notifications.PublishAsync(
+                appointment.Patient?.UserId,
+                "Appointment cancelled",
+                $"{appointment.StartAt:ddd d MMM, hh:mm tt} was cancelled by the clinic",
+                "/Patient/Appointments",
+                "calendar",
+                "orange",
+                "appointment");
+
+            await UnitOfWork.Commit();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Cancelling appointment {AppointmentId} failed", appointmentId);
+
+            return response.GetErrorResponse("The appointment could not be cancelled. Please try again.");
+        }
+
+        return response.GetSuccessResponse(true, "The appointment was cancelled.");
+    }
+
+    private async Task<ClinicStaff?> GetCurrentStaff()
+    {
+        var userId = CurrentUser.UserId;
+
+        if (string.IsNullOrWhiteSpace(userId))
+            return null;
+
+        var staff = await UnitOfWork.ClinicStaffRepository.GetWhereAsync(
+            item => item.UserId == userId && item.DeleteStatusId == NotDeleted,
+            "Clinic");
+
+        return staff.FirstOrDefault();
+    }
+
+    private static IEnumerable<Appointment> ApplyScope(IEnumerable<Appointment> appointments, string? scope)
+    {
+        var today = DateTime.Today;
+        var tomorrow = today.AddDays(1);
+        var now = DateTime.Now;
+
+        return (scope ?? "all").ToLowerInvariant() switch
+        {
+            "today" => appointments
+                .Where(item => item.StartAt >= today && item.StartAt < tomorrow)
+                .OrderBy(item => item.StartAt),
+            "upcoming" => appointments
+                .Where(item => item.StartAt >= now)
+                .OrderBy(item => item.StartAt),
+            "past" => appointments
+                .Where(item => item.StartAt < now)
+                .OrderByDescending(item => item.StartAt),
+            _ => appointments.OrderByDescending(item => item.StartAt)
+        };
+    }
+
+    private static AppointmentDto MapToDto(Appointment appointment)
+    {
+        var clinicDoctor = appointment.Slot?.ClinicDoctor;
+        var doctor = clinicDoctor?.Doctor;
+
+        return new AppointmentDto
+        {
+            AppointmentId = appointment.AppointmentId,
+            PatientId = appointment.PatientId,
+            DoctorId = clinicDoctor?.DoctorId ?? 0,
+            ClinicId = clinicDoctor?.ClinicId ?? 0,
+            StartAt = appointment.StartAt,
+            EndAt = appointment.EndAt,
+            AppointmentStatusId = appointment.AppointmentStatusId,
+            StatusName = StatusName(appointment.AppointmentStatusId),
+            PatientName = DisplayName(appointment.Patient?.User?.FullName),
+            DoctorName = DisplayName(doctor?.User?.FullName),
+            SpecializationName = SpecializationName(doctor?.Specialization),
+            ClinicName = ClinicName(clinicDoctor?.Clinic)
+        };
+    }
+
+    private static string StatusName(int statusId) => statusId switch
+    {
+        (int)AppointmentStatus.Confirmed => "Confirmed",
+        (int)AppointmentStatus.Cancelled => "Cancelled",
+        (int)AppointmentStatus.Completed => "Completed",
+        (int)AppointmentStatus.NoShow => "No Show",
+        _ => "Pending"
+    };
+
+    private static string DisplayName(string? fullName) =>
+        string.IsNullOrWhiteSpace(fullName) ? "MediCare User" : fullName.Trim();
+
+    private static string SpecializationName(Specialization? specialization)
+    {
+        if (specialization == null)
+            return string.Empty;
+
+        return string.IsNullOrWhiteSpace(specialization.EnName) ? specialization.ArName : specialization.EnName;
+    }
+
+    private static string ClinicName(Clinic? clinic)
+    {
+        if (clinic == null)
+            return string.Empty;
+
+        return string.IsNullOrWhiteSpace(clinic.EnName) ? clinic.ArName : clinic.EnName;
+    }
+}

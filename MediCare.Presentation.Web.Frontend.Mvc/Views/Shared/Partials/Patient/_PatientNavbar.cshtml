@@ -1,5 +1,48 @@
-﻿
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark px-3">
-    <span class="navbar-brand">MediCare - Patient</span>
-    <div class="ms-auto text-white">@User.Identity?.Name</div>
-</nav>
+@using MediCare.Presentation.Web.Frontend.Mvc.Helpers
+@{
+    var displayName = ViewData["DisplayName"] as string ?? "MediCare User";
+    var roleLabel = ViewData["RoleLabel"] as string ?? "MediCare";
+    var initials = ViewData["Initials"] as string ?? "MC";
+}
+
+<div class="topbar-right">
+
+    <div class="search-box">
+        @DashIcon.Render("search", 16)
+        <input type="search" placeholder="Search records..." data-dash-search aria-label="Search" />
+    </div>
+
+    <div class="notif" data-notif>
+        <button type="button" class="icon-btn" data-notif-toggle title="Notifications" aria-label="Notifications">
+            @DashIcon.Render("bell", 17)
+            <span class="dot" data-notif-dot hidden></span>
+        </button>
+        <div class="notif-panel" data-notif-panel hidden>
+            @Html.AntiForgeryToken()
+            <div class="notif-head">
+                <span>Notifications</span>
+                <button type="button" class="notif-markall" data-notif-markall hidden>Mark all read</button>
+            </div>
+            <div class="notif-body" data-notif-list>
+                <div class="notif-empty">Loading...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="user-chip">
+        <span class="avatar avatar--sm">@initials</span>
+        <span class="user-chip-text">
+            <span class="user-chip-name">@displayName</span>
+            <span class="user-chip-role">@roleLabel</span>
+        </span>
+    </div>
+
+    <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="logout-btn" title="Logout">
+            @DashIcon.Render("log-out", 15)
+            <span class="d-none d-sm-inline">Logout</span>
+        </button>
+    </form>
+
+</div>

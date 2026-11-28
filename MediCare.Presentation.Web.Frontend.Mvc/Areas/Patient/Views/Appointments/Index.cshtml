@@ -1,0 +1,97 @@
+@model PatientAppointmentsViewModel
+@{
+    ViewData["Title"] = "My Appointments";
+    ViewData["PageTitle"] = "My Appointments";
+    ViewData["PageIcon"] = "calendar";
+    ViewData["RoleLabel"] = "Patient";
+
+    string Tone(int statusId) => statusId switch
+    {
+        1 => "confirmed",
+        2 => "cancelled",
+        3 => "completed",
+        4 => "noshow",
+        _ => "muted"
+    };
+
+    var scopes = new (string Key, string Label)[]
+    {
+        ("upcoming", "Upcoming"),
+        ("past", "Past"),
+        ("all", "All")
+    };
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">My Appointments</h1>
+        <p class="page-sub">Everything you booked, with its current status</p>
+    </div>
+
+    <div class="page-head-right">
+        <a class="btn-primary" asp-area="Patient" asp-controller="Doctors" asp-action="Index">
+            @DashIcon.Render("calendar-plus", 16)
+            Find a doctor
+        </a>
+    </div>
+</div>
+
+<div class="toolbar">
+    <div class="tab-row">
+        @foreach (var scope in scopes)
+        {
+            <a class="tab @(Model.Scope == scope.Key ? "is-active" : string.Empty)"
+               asp-area="Patient" asp-controller="Appointments" asp-action="Index"
+               asp-route-scope="@scope.Key">@scope.Label</a>
+        }
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div>
+            <div class="row-title">@Model.Error</div>
+            <div class="row-sub">This screen needs a patient profile linked to your account.</div>
+        </div>
+    </div>
+}
+
+<section class="panel">
+    @if (Model.Appointments.Count > 0)
+    {
+        <table class="dash-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Doctor</th>
+                    <th>Specialization</th>
+                    <th>Clinic</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var appointment in Model.Appointments)
+                {
+                    <tr data-searchable="@appointment.DoctorName @appointment.ClinicName @appointment.StatusName">
+                        <td class="cell-strong">@appointment.StartAt.ToString("ddd, MMM d yyyy")</td>
+                        <td>@appointment.StartAt.ToString("hh:mm tt")</td>
+                        <td>@appointment.DoctorName</td>
+                        <td>@appointment.SpecializationName</td>
+                        <td>@appointment.ClinicName</td>
+                        <td><span class="badge badge--@Tone(appointment.AppointmentStatusId)">@appointment.StatusName</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <div class="empty-state">
+            @DashIcon.Render("calendar", 22)
+            <span>No appointments here yet.</span>
+        </div>
+    }
+</section>

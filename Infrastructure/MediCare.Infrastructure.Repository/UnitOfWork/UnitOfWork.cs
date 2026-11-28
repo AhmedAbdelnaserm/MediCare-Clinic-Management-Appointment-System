@@ -1,4 +1,4 @@
-﻿using MediCare.Core.IRepository.IRepository;
+using MediCare.Core.IRepository.IRepository;
 using MediCare.Core.IRepository.IRepository.Authentication;
 using MediCare.Core.IRepository.IUnitOfWork;
 using MediCare.Infrastructure.Repository.Context;
@@ -57,6 +57,13 @@ namespace MediCare.Infrastructure.Repository.UnitOfWork
         public IClinicDoctorRepository ClinicDoctorRepository => new ClinicDoctorRepository(AppDbContext);
         public IWorkingHourRepository WorkingHourRepository => new WorkingHourRepository(AppDbContext);
         public ISlotRepository SlotRepository => new SlotRepository(AppDbContext);
+        public IAppointmentRepository AppointmentRepository => new AppointmentRepository(AppDbContext);
+        public IPatientRepository PatientRepository => new PatientRepository(AppDbContext);
+        public ISpecializationRepository SpecializationRepository => new SpecializationRepository(AppDbContext);
+        public IMedicalRecordRepository MedicalRecordRepository => new MedicalRecordRepository(AppDbContext);
+        public IUploadedAttachmentRepository UploadedAttachmentRepository => new UploadedAttachmentRepository(AppDbContext);
+
+        public INotificationRepository NotificationRepository => new NotificationRepository(AppDbContext);
         #endregion
     }
 }

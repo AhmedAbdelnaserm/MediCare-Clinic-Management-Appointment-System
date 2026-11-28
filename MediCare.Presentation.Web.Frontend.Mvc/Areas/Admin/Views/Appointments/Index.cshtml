@@ -1,0 +1,143 @@
+@model ClinicAppointmentsViewModel
+@{
+    ViewData["Title"] = "Clinic Appointments";
+    ViewData["PageTitle"] = "Appointments";
+    ViewData["PageIcon"] = "calendar";
+    ViewData["RoleLabel"] = "Clinic Admin";
+
+    string Tone(int statusId) => statusId switch
+    {
+        1 => "confirmed",
+        2 => "cancelled",
+        3 => "completed",
+        4 => "noshow",
+        _ => "muted"
+    };
+
+    var scopes = new (string Key, string Label)[]
+    {
+        ("today", "Today"),
+        ("upcoming", "Upcoming"),
+        ("past", "Past"),
+        ("all", "All")
+    };
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Appointments</h1>
+        <p class="page-sub">Bookings at this clinic, by doctor and patient</p>
+    </div>
+
+    <div class="page-head-right">
+        <a class="btn-primary" asp-area="Admin" asp-controller="Appointments" asp-action="Book">
+            @DashIcon.Render("calendar-plus", 16)
+            Book appointment
+        </a>
+    </div>
+</div>
+
+@if (TempData["ClinicNotice"] is string notice)
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--green">@DashIcon.Render("check", 20)</span>
+        <div>
+            <div class="row-title">@notice</div>
+        </div>
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div>
+            <div class="row-title">@Model.Error</div>
+            <div class="row-sub">This screen needs a clinic linked to your admin account.</div>
+        </div>
+    </div>
+}
+
+<div class="toolbar">
+    <div class="tab-row">
+        @foreach (var scope in scopes)
+        {
+            <a class="tab @(Model.Scope == scope.Key ? "is-active" : string.Empty)"
+               asp-area="Admin" asp-controller="Appointments" asp-action="Index"
+               asp-route-scope="@scope.Key" asp-route-statusId="@Model.StatusId" asp-route-term="@Model.Term">@scope.Label</a>
+        }
+    </div>
+
+    <form class="filter-bar ms-auto" method="get" asp-area="Admin" asp-controller="Appointments" asp-action="Index">
+        <input type="hidden" name="scope" value="@Model.Scope" />
+        <div class="field">
+            <label for="term">Search</label>
+            <input class="input" id="term" name="term" value="@Model.Term" placeholder="Patient or doctor" />
+        </div>
+        <div class="field">
+            <label for="statusId">Status</label>
+            <select class="select" id="statusId" name="statusId" onchange="this.form.submit()">
+                <option value="">All statuses</option>
+                <option value="1" selected="@(Model.StatusId == 1)">Confirmed</option>
+                <option value="2" selected="@(Model.StatusId == 2)">Cancelled</option>
+                <option value="3" selected="@(Model.StatusId == 3)">Completed</option>
+                <option value="4" selected="@(Model.StatusId == 4)">No Show</option>
+            </select>
+        </div>
+        <button type="submit" class="btn-ghost">@DashIcon.Render("search", 15) Search</button>
+    </form>
+</div>
+
+<section class="panel">
+    @if (Model.Appointments.Count > 0)
+    {
+        <table class="dash-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Patient</th>
+                    <th>Doctor</th>
+                    <th>Specialization</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var appointment in Model.Appointments)
+                {
+                    <tr data-searchable="@appointment.PatientName @appointment.DoctorName @appointment.StatusName">
+                        <td class="cell-strong">@appointment.StartAt.ToString("ddd, MMM d yyyy")</td>
+                        <td>@appointment.StartAt.ToString("hh:mm tt")</td>
+                        <td>@appointment.PatientName</td>
+                        <td>@appointment.DoctorName</td>
+                        <td>@appointment.SpecializationName</td>
+                        <td><span class="badge badge--@Tone(appointment.AppointmentStatusId)">@appointment.StatusName</span></td>
+                        <td>
+                            @if (appointment.AppointmentStatusId == 1)
+                            {
+                                <form method="post" asp-area="Admin" asp-controller="Appointments" asp-action="Cancel"
+                                      asp-route-id="@appointment.AppointmentId" class="m-0"
+                                      onsubmit="return confirm('Cancel this appointment?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="panel-link panel-link--danger">Cancel</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="row-sub">-</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <div class="empty-state">
+            @DashIcon.Render("calendar", 22)
+            <span>No appointments in this view.</span>
+        </div>
+    }
+</section>

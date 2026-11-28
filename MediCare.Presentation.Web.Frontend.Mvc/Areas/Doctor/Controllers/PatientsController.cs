@@ -1,0 +1,192 @@
+using MediCare.Application.BackEnd.Dto.MedicalRecordDto;
+using MediCare.Common.Enum;
+using MediCare.Common.Interface;
+using MediCare.IApplication.BackEnd.IAppService;
+using MediCare.Presentation.Web.Frontend.Mvc.ViewModels.Doctor;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace MediCare.Presentation.Web.Frontend.Mvc.Areas.Doctor.Controllers;
+
+[Area("Doctor")]
+[Authorize(Roles = nameof(UserRolesEnum.Doctor))]
+public class PatientsController : Controller
+{
+    private readonly IAppointmentAppService _appointmentService;
+    private readonly IMedicalRecordAppService _medicalRecordService;
+    private readonly IFileStorageService _fileStorage;
+
+    public PatientsController(
+        IAppointmentAppService appointmentService,
+        IMedicalRecordAppService medicalRecordService,
+        IFileStorageService fileStorage)
+    {
+        _appointmentService = appointmentService;
+        _medicalRecordService = medicalRecordService;
+        _fileStorage = fileStorage;
+    }
+
+    public async Task<IActionResult> Index(string? term = null)
+    {
+        var response = await _appointmentService.GetMyDoctorPatients(term);
+
+        var model = new DoctorPatientsViewModel
+        {
+            Term = term,
+            Patients = response.Data ?? new()
+        };
+
+        if (response.Code != ResultStatusEnum.Success)
+            model.Error = response.Message;
+
+        return View(model);
+    }
+
+    public async Task<IActionResult> Details(int id)
+    {
+        if (id <= default(int))
+            return NotFound();
+
+        var patientsResponse = await _appointmentService.GetMyDoctorPatients();
+        var patient = patientsResponse.Data?.FirstOrDefault(item => item.PatientId == id);
+
+        if (patient == null)
+            return NotFound();
+
+        var recordsResponse = await _medicalRecordService.GetPatientRecords(id);
+        var appointmentsResponse = await _appointmentService.GetMyDoctorAppointments("all");
+
+        var model = new DoctorPatientFileViewModel
+        {
+            Patient = patient,
+            Records = recordsResponse.Data ?? new(),
+            Appointments = (appointmentsResponse.Data ?? new())
+                .Where(appointment => appointment.PatientId == id)
+                .ToList()
+        };
+
+        if (recordsResponse.Code != ResultStatusEnum.Success)
+            model.Error = recordsResponse.Message;
+
+        return View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Record(int? appointmentId = null)
+    {
+        var model = await BuildRecordForm(appointmentId);
+
+        if (model == null)
+            return NotFound();
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Record(DoctorRecordFormViewModel form)
+    {
+        if (form.AppointmentId <= default(int))
+        {
+            form.Error = "Choose the visit this record belongs to.";
+            await RefillVisits(form);
+
+            return View(form);
+        }
+
+        var request = new CreateMedicalRecordRequestDto
+        {
+            AppointmentId = form.AppointmentId,
+            Symptoms = form.Symptoms,
+            Diagnosis = form.Diagnosis,
+            TreatmentNotes = form.TreatmentNotes,
+            PrescriptionInstructions = form.PrescriptionInstructions,
+            PrescriptionItems = (form.PrescriptionItems ?? new())
+                .Where(item => !string.IsNullOrWhiteSpace(item.MedicationName))
+                .Select(item => new PrescriptionItemRequestDto
+                {
+                    MedicationName = item.MedicationName,
+                    Dosage = item.Dosage,
+                    Frequency = item.Frequency,
+                    Duration = item.Duration,
+                    Instructions = item.Instructions
+                })
+                .ToList(),
+            Attachments = (form.Files ?? new())
+                .Where(file => file.Length > 0)
+                .Select(file => new AttachmentUploadDto
+                {
+                    FileName = file.FileName,
+                    ContentType = file.ContentType,
+                    Length = file.Length,
+                    Content = file.OpenReadStream(),
+                    AttachmentTypeId = form.AttachmentTypeId
+                })
+                .ToList()
+        };
+
+        var response = await _medicalRecordService.CreateRecord(request);
+
+        if (response.Code != ResultStatusEnum.Success || response.Data == null)
+        {
+            form.Error = response.Message;
+            await RefillVisits(form);
+
+            return View(form);
+        }
+
+        TempData["RecordSaved"] = "The medical record was saved and is now visible to the patient.";
+
+        return RedirectToAction(nameof(Details), new { id = response.Data.PatientId });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Download(int id)
+    {
+        var response = await _medicalRecordService.GetAttachment(id);
+
+        if (response.Code != ResultStatusEnum.Success || response.Data == null)
+            return NotFound();
+
+        var stream = _fileStorage.OpenRead(response.Data.StorageKey);
+
+        return File(stream, response.Data.ContentType, response.Data.FileName);
+    }
+
+    private async Task<DoctorRecordFormViewModel?> BuildRecordForm(int? appointmentId)
+    {
+        var appointmentsResponse = await _appointmentService.GetMyDoctorAppointments("all");
+
+        var visits = (appointmentsResponse.Data ?? new())
+            .Where(appointment => appointment.AppointmentStatusId != (int)AppointmentStatus.Cancelled
+                                  && appointment.AppointmentStatusId != (int)AppointmentStatus.NoShow)
+            .OrderByDescending(appointment => appointment.StartAt)
+            .ToList();
+
+        if (visits.Count == 0)
+            return null;
+
+        var selected = appointmentId.HasValue
+            ? visits.FirstOrDefault(appointment => appointment.AppointmentId == appointmentId.Value)
+            : null;
+
+        return new DoctorRecordFormViewModel
+        {
+            AppointmentId = selected?.AppointmentId ?? 0,
+            PatientName = selected?.PatientName,
+            VisitAt = selected?.StartAt ?? default,
+            AvailableVisits = visits
+        };
+    }
+
+    private async Task RefillVisits(DoctorRecordFormViewModel form)
+    {
+        var appointmentsResponse = await _appointmentService.GetMyDoctorAppointments("all");
+
+        form.AvailableVisits = (appointmentsResponse.Data ?? new())
+            .Where(appointment => appointment.AppointmentStatusId != (int)AppointmentStatus.Cancelled
+                                  && appointment.AppointmentStatusId != (int)AppointmentStatus.NoShow)
+            .OrderByDescending(appointment => appointment.StartAt)
+            .ToList();
+    }
+}

@@ -27,4 +27,14 @@ public class SlotRepository : BaseRepository<Slot>, ISlotRepository
                 x.ClinicDoctorId == clinicDoctorId &&
                 x.SlotDateTime >= fromDate, nameof(Slot.Appointments));
     }
+
+    public Task<List<Slot>> GetAvailableByClinicId(int clinicId, DateTime fromUtc, string includeProperties = "")
+    {
+        return GetWhereAsync(
+            slot => slot.ClinicDoctor.ClinicId == clinicId
+                    && slot.IsAvailable
+                    && slot.SlotDateTime >= fromUtc
+                    && slot.DeleteStatusId == (int)MediCare.Common.Enum.DeleteStatusEnum.NotDeleted,
+            includeProperties == string.Empty ? "ClinicDoctor.Doctor.User,ClinicDoctor.Doctor.Specialization,ClinicDoctor.Clinic" : includeProperties);
+    }
 }
