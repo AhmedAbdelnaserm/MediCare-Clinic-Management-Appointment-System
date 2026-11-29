@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using MediCare.Application.BackEnd.Base;
 using MediCare.Application.BackEnd.Dto.AppointmentDto;
 using MediCare.Application.BackEnd.Dto.MedicalRecordDto;
@@ -71,8 +71,11 @@ public class MedicalRecordAppService : BaseAppService, IMedicalRecordAppService
         if (appointments.All(appointment => appointment.PatientId != patientId))
             return response.GetErrorResponse("This patient has no appointment with you.");
 
-        // A doctor reads only the records written under their own name.
-        var records = await UnitOfWork.MedicalRecordRepository.GetByPatientAndDoctor(patientId, doctor.DoctorId);
+        // A doctor reads only the records written under their own name,
+        // and only the latest version of each; older versions open through History.
+        var records = (await UnitOfWork.MedicalRecordRepository.GetByPatientAndDoctor(patientId, doctor.DoctorId))
+            .Where(record => record.IsCurrent)
+            .ToList();
 
         return response.GetSuccessResponse(await MapList(records), Localization.GeneralSuccess);
     }
@@ -87,7 +90,7 @@ public class MedicalRecordAppService : BaseAppService, IMedicalRecordAppService
             return response.GetErrorResponse("Doctor profile was not found for the current user.");
 
         var records = await UnitOfWork.MedicalRecordRepository.GetWhereAsync(
-            record => record.DoctorId == doctor.DoctorId && record.DeleteStatusId == NotDeleted,
+            record => record.DoctorId == doctor.DoctorId && record.IsCurrent && record.DeleteStatusId == NotDeleted,
             "Doctor.User,Doctor.Specialization,Patient.User,Appointment.Slot.ClinicDoctor.Clinic,Prescriptions");
 
         var list = await MapList(records);
@@ -119,7 +122,9 @@ public class MedicalRecordAppService : BaseAppService, IMedicalRecordAppService
         if (patient == null)
             return response.GetErrorResponse("Patient profile was not found for the current user.");
 
-        var records = await UnitOfWork.MedicalRecordRepository.GetByPatientId(patient.PatientId);
+        var records = (await UnitOfWork.MedicalRecordRepository.GetByPatientId(patient.PatientId))
+            .Where(record => record.IsCurrent)
+            .ToList();
 
         return response.GetSuccessResponse(await MapList(records), Localization.GeneralSuccess);
     }
@@ -144,24 +149,17 @@ public class MedicalRecordAppService : BaseAppService, IMedicalRecordAppService
             return response.GetErrorResponse("This visit is not one of your appointments.");
 
         var alreadyWritten = await UnitOfWork.MedicalRecordRepository.GetAnyAsync(
-            record => record.AppointmentId == appointment.AppointmentId && record.DeleteStatusId == NotDeleted);
+            record => record.AppointmentId == appointment.AppointmentId && record.IsCurrent && record.DeleteStatusId == NotDeleted);
 
         if (alreadyWritten)
             return response.GetErrorResponse("This visit already has a medical record.");
 
         var files = request.Attachments?.Where(file => file.Content != null && file.Length > 0).ToList() ?? new();
 
-        if (files.Count > MaxAttachmentsPerRecord)
-            return response.GetErrorResponse($"You can attach up to {MaxAttachmentsPerRecord} files to one record.");
+        var fileError = ValidateFiles(files);
 
-        foreach (var file in files)
-        {
-            if (file.Length > MaxAttachmentBytes)
-                return response.GetErrorResponse($"\"{file.FileName}\" is larger than 10 MB.");
-
-            if (!AllowedExtensions.ContainsKey(Path.GetExtension(file.FileName)))
-                return response.GetErrorResponse($"\"{file.FileName}\" is not an accepted file type. Use PDF, image, Word or text.");
-        }
+        if (fileError != null)
+            return response.GetErrorResponse(fileError);
 
         var userId = CurrentUser.UserId;
 
@@ -236,6 +234,203 @@ public class MedicalRecordAppService : BaseAppService, IMedicalRecordAppService
         var dto = MapToDto(record, attachments);
 
         return response.GetSuccessResponse(dto, "The record was saved.");
+    }
+
+    /// <summary>One version of one record, for the doctor who wrote it. Used by
+    /// the edit form (current version) and the history page (any version).</summary>
+    public async Task<ResponseDto<MedicalRecordDto>> GetMyDoctorRecord(int recordId)
+    {
+        var response = new ResponseDto<MedicalRecordDto>();
+
+        if (recordId <= default(int))
+            return response.GetErrorResponse(Localization.InvalidData);
+
+        var doctor = await GetCurrentDoctor();
+
+        if (doctor == null)
+            return response.GetErrorResponse("Doctor profile was not found for the current user.");
+
+        var record = await UnitOfWork.MedicalRecordRepository.FirstOrDefaultAsync(
+            item => item.MedicalRecordId == recordId && item.DeleteStatusId == NotDeleted,
+            "Doctor.User,Doctor.Specialization,Patient.User,Appointment.Slot.ClinicDoctor.Clinic,Prescriptions");
+
+        // The id comes from the URL, so it must never reach another doctor's record.
+        if (record == null || record.DoctorId != doctor.DoctorId)
+            return response.GetErrorResponse("This record was not found.");
+
+        var mapped = await MapList(new List<MedicalRecord> { record });
+
+        if (mapped.Count == 0)
+            return response.GetErrorResponse("This record was not found.");
+
+        return response.GetSuccessResponse(mapped[0], Localization.GeneralSuccess);
+    }
+
+    /// <summary>Every version of one record, newest first, for the doctor who wrote it.</summary>
+    public async Task<ResponseDto<List<MedicalRecordDto>>> GetRecordHistory(int recordId)
+    {
+        var response = new ResponseDto<List<MedicalRecordDto>>();
+
+        if (recordId <= default(int))
+            return response.GetErrorResponse(Localization.InvalidData);
+
+        var doctor = await GetCurrentDoctor();
+
+        if (doctor == null)
+            return response.GetErrorResponse("Doctor profile was not found for the current user.");
+
+        var record = await UnitOfWork.MedicalRecordRepository.FirstOrDefaultAsync(
+            item => item.MedicalRecordId == recordId && item.DeleteStatusId == NotDeleted);
+
+        if (record == null || record.DoctorId != doctor.DoctorId)
+            return response.GetErrorResponse("This record was not found.");
+
+        var rootId = record.RootRecordId ?? record.MedicalRecordId;
+
+        var versions = await UnitOfWork.MedicalRecordRepository.GetWhereAsync(
+            item => (item.MedicalRecordId == rootId || item.RootRecordId == rootId)
+                    && item.DeleteStatusId == NotDeleted,
+            "Doctor.User,Doctor.Specialization,Patient.User,Appointment.Slot.ClinicDoctor.Clinic,Prescriptions");
+
+        var mapped = await MapList(versions);
+
+        // Order by id, not CreationTime: legacy rows mix local and UTC clocks,
+        // while identity ids always grow with each new version.
+        return response.GetSuccessResponse(
+            mapped.OrderByDescending(item => item.MedicalRecordId).ToList(),
+            Localization.GeneralSuccess);
+    }
+
+    /// <summary>Edits a record without erasing the old version: the old one is
+    /// kept (IsCurrent = false) and the edited content is saved as the new
+    /// current version of the same record.</summary>
+    public async Task<ResponseDto<MedicalRecordDto>> ReviseRecord(int recordId, CreateMedicalRecordRequestDto request)
+    {
+        var response = new ResponseDto<MedicalRecordDto>();
+
+        if (recordId <= default(int) || request == null || string.IsNullOrWhiteSpace(request.Diagnosis))
+            return response.GetErrorResponse("A diagnosis is required.");
+
+        var doctor = await GetCurrentDoctor();
+
+        if (doctor == null)
+            return response.GetErrorResponse("Doctor profile was not found for the current user.");
+
+        var record = await UnitOfWork.MedicalRecordRepository.FirstOrDefaultAsync(
+            item => item.MedicalRecordId == recordId && item.DeleteStatusId == NotDeleted,
+            "Doctor.User,Doctor.Specialization,Patient.User,Appointment.Slot.ClinicDoctor.Clinic,Prescriptions");
+
+        if (record == null || record.DoctorId != doctor.DoctorId)
+            return response.GetErrorResponse("This record was not found.");
+
+        if (!record.IsCurrent)
+            return response.GetErrorResponse("Only the latest version of a record can be edited.");
+
+        var files = request.Attachments?.Where(file => file.Content != null && file.Length > 0).ToList() ?? new();
+
+        var fileError = ValidateFiles(files);
+
+        if (fileError != null)
+            return response.GetErrorResponse(fileError);
+
+        var userId = CurrentUser.UserId;
+        var rootId = record.RootRecordId ?? record.MedicalRecordId;
+
+        var revision = new MedicalRecord
+        {
+            AppointmentId = record.AppointmentId,
+            PatientId = record.PatientId,
+            DoctorId = record.DoctorId,
+            IsCurrent = true,
+            RootRecordId = rootId,
+            Symptoms = request.Symptoms?.Trim(),
+            Diagnosis = request.Diagnosis.Trim(),
+            TreatmentNotes = request.TreatmentNotes?.Trim(),
+            CreationTime = DateTime.UtcNow,
+            CreatorUserId = userId,
+            DeleteStatusId = NotDeleted
+        };
+
+        var items = (request.PrescriptionItems ?? new())
+            .Where(item => !string.IsNullOrWhiteSpace(item.MedicationName))
+            .ToList();
+
+        if (items.Count > 0 || !string.IsNullOrWhiteSpace(request.PrescriptionInstructions))
+        {
+            revision.Prescriptions.Add(new Prescription
+            {
+                GeneralInstructions = request.PrescriptionInstructions?.Trim(),
+                CreationTime = DateTime.UtcNow,
+                CreatorUserId = userId,
+                DeleteStatusId = NotDeleted,
+                Items = items.Select(item => new PrescriptionItem
+                {
+                    MedicationName = item.MedicationName.Trim(),
+                    Dosage = item.Dosage?.Trim(),
+                    Frequency = item.Frequency?.Trim(),
+                    Duration = item.Duration?.Trim(),
+                    Instructions = item.Instructions?.Trim(),
+                    CreationTime = DateTime.UtcNow,
+                    CreatorUserId = userId,
+                    DeleteStatusId = NotDeleted
+                }).ToList()
+            });
+        }
+
+        record.IsCurrent = false;
+        record.LastModificationTime = DateTime.UtcNow;
+        record.LastModifierUserId = userId;
+
+        try
+        {
+            UnitOfWork.MedicalRecordRepository.Update(record);
+
+            await UnitOfWork.MedicalRecordRepository.CreateAsync(revision);
+
+            await UnitOfWork.Commit();
+
+            await _notifications.PublishAsync(
+                record.Patient?.UserId,
+                "Medical record updated",
+                $"{revision.Diagnosis} · {doctor.User?.FullName ?? "your doctor"}",
+                "/Patient/Records",
+                "file-text",
+                "violet",
+                "record");
+
+            await UnitOfWork.Commit();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Revising medical record {RecordId} failed", recordId);
+
+            return response.GetErrorResponse("The record could not be updated. Please try again.");
+        }
+
+        var attachments = await SaveAttachments(revision, files, userId);
+
+        revision.Appointment = record.Appointment;
+        revision.Doctor = record.Doctor;
+        revision.Patient = record.Patient;
+
+        return response.GetSuccessResponse(MapToDto(revision, attachments), "The record was updated. The previous version is kept in the history.");
+    }
+
+    private static string? ValidateFiles(List<AttachmentUploadDto> files)
+    {
+        if (files.Count > MaxAttachmentsPerRecord)
+            return $"You can attach up to {MaxAttachmentsPerRecord} files to one record.";
+
+        foreach (var file in files)
+        {
+            if (file.Length > MaxAttachmentBytes)
+                return $"\"{file.FileName}\" is larger than 10 MB.";
+
+            if (!AllowedExtensions.ContainsKey(Path.GetExtension(file.FileName)))
+                return $"\"{file.FileName}\" is not an accepted file type. Use PDF, image, Word or text.";
+        }
+
+        return null;
     }
 
     public async Task<ResponseDto<AttachmentDownloadDto>> GetAttachment(int uploadedAttachmentId)
@@ -422,6 +617,12 @@ public class MedicalRecordAppService : BaseAppService, IMedicalRecordAppService
                 ? string.Empty
                 : (record.Patient!.User?.FullName ?? record.Patient!.Name)!.Trim(),
             CreatedAt = record.CreationTime,
+            IsCurrent = record.IsCurrent,
+            RootRecordId = record.RootRecordId,
+            PatientGender = int.TryParse(record.Patient?.GenderId, out var genderId) && Enum.IsDefined(typeof(GenderEnum), genderId)
+                ? ((GenderEnum)genderId).ToString()
+                : string.Empty,
+            PatientDateOfBirth = record.Patient?.DateOfBirth,
             VisitAt = record.Appointment?.StartAt ?? record.CreationTime,
             DoctorName = string.IsNullOrWhiteSpace(doctor?.User?.FullName) ? "MediCare Doctor" : doctor!.User!.FullName!.Trim(),
             SpecializationName = doctor?.Specialization == null

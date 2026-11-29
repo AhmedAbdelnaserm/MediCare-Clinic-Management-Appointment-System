@@ -1,4 +1,4 @@
-﻿using MediCare.Core.Entity.Entity;
+using MediCare.Core.Entity.Entity;
 using Microsoft.EntityFrameworkCore;
 
 namespace MediCare.Infrastructure.Repository.Context
@@ -23,6 +23,7 @@ namespace MediCare.Infrastructure.Repository.Context
         public DbSet<UploadedAttachment> UploadedAttachments { get; set; }
         public DbSet<ClinicStaff> ClinicStaffs { get; set; }
         public DbSet<Notification> Notifications { get; set; }
+        public DbSet<EmailVerificationCode> EmailVerificationCodes { get; set; }
 
         #endregion
     }

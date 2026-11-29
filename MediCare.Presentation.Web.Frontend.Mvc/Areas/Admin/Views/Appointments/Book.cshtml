@@ -5,11 +5,11 @@
     ViewData["PageIcon"] = "calendar-plus";
     ViewData["RoleLabel"] = "Clinic Admin";
 
-    string GenderText(string? genderId) => genderId switch
+    string GenderText(string? gender) => gender switch
     {
-        "1" => "Male",
-        "2" => "Female",
-        "3" => "Other",
+        "1" or "Male" => "Male",
+        "2" or "Female" => "Female",
+        "3" or "Other" => "Other",
         _ => string.Empty
     };
 }

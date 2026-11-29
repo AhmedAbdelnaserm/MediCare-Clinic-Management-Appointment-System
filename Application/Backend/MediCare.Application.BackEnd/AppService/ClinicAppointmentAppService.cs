@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using MediCare.Application.BackEnd.Base;
 using MediCare.Application.BackEnd.Dto.AppointmentDto;
 using MediCare.Application.BackEnd.Dto.ClinicAppointmentDto;
@@ -87,7 +87,7 @@ public class ClinicAppointmentAppService : BaseAppService, IClinicAppointmentApp
                 PatientId = group.Key,
                 PatientName = DisplayName(group.First().Patient?.User?.FullName ?? group.First().Patient?.Name),
                 PhoneNumber = group.First().Patient?.User?.PhoneNumber ?? group.First().Patient?.PhoneNumber,
-                Gender = group.First().Patient?.GenderId,
+                Gender = GenderName(group.First().Patient?.GenderId),
                 AppointmentsCount = group.Count(),
                 LastVisitAt = group
                     .Where(appointment => appointment.StartAt < now)
@@ -149,7 +149,7 @@ public class ClinicAppointmentAppService : BaseAppService, IClinicAppointmentApp
                 PatientId = match.PatientId,
                 PatientName = DisplayName(match.User?.FullName ?? match.Name),
                 PhoneNumber = match.User?.PhoneNumber ?? match.PhoneNumber,
-                Gender = match.GenderId
+                Gender = GenderName(match.GenderId)
             };
 
         return response.GetSuccessResponse(dto, Localization.GeneralSuccess);
@@ -209,7 +209,7 @@ public class ClinicAppointmentAppService : BaseAppService, IClinicAppointmentApp
             PatientId = patient.PatientId,
             PatientName = name,
             PhoneNumber = phone,
-            Gender = gender
+            Gender = GenderName(gender)
         }, "Walk-in patient registered.");
     }
 
@@ -282,16 +282,20 @@ public class ClinicAppointmentAppService : BaseAppService, IClinicAppointmentApp
         if (patient == null)
             return response.GetErrorResponse("This patient was not found.");
 
+        var duration = slot.ClinicDoctor?.ConsultationDurationMinutes ?? 30;
+        var newStart = slot.SlotDateTime;
+        var newEnd = newStart.AddMinutes(duration <= 0 ? 30 : duration);
+
         var clash = await UnitOfWork.AppointmentRepository.GetWhereAsync(
             item => item.PatientId == patient.PatientId
-                    && item.StartAt == slot.SlotDateTime
+                    && item.StartAt < newEnd
+                    && newStart < item.EndAt
                     && item.AppointmentStatusId != (int)AppointmentStatus.Cancelled
                     && item.DeleteStatusId == NotDeleted);
 
         if (clash.Count > 0)
-            return response.GetErrorResponse("This patient already has an appointment at that time.");
+            return response.GetErrorResponse("This patient already has an appointment that overlaps this time. Pick a slot that starts after it ends.");
 
-        var duration = slot.ClinicDoctor?.ConsultationDurationMinutes ?? 30;
         var userId = CurrentUser.UserId;
 
         var appointment = new Appointment
@@ -487,6 +491,11 @@ public class ClinicAppointmentAppService : BaseAppService, IClinicAppointmentApp
         (int)AppointmentStatus.NoShow => "No Show",
         _ => "Pending"
     };
+
+    private static string GenderName(string? genderId)
+        => int.TryParse(genderId, out var id) && Enum.IsDefined(typeof(GenderEnum), id)
+            ? ((GenderEnum)id).ToString()
+            : string.Empty;
 
     private static string DisplayName(string? fullName) =>
         string.IsNullOrWhiteSpace(fullName) ? "MediCare User" : fullName.Trim();

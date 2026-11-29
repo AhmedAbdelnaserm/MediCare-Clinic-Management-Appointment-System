@@ -5,6 +5,9 @@ namespace MediCare.Presentation.Web.Frontend.Mvc.ViewModels.Doctor;
 
 public class DoctorRecordFormViewModel
 {
+    /// <summary>Set when editing an existing record; 0 when writing a new one.</summary>
+    public int RecordId { get; set; }
+
     public int AppointmentId { get; set; }
 
     public string? PatientName { get; set; }

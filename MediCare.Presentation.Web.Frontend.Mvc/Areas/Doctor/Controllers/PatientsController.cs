@@ -1,4 +1,4 @@
-﻿using MediCare.Application.BackEnd.Dto.MedicalRecordDto;
+using MediCare.Application.BackEnd.Dto.MedicalRecordDto;
 using MediCare.Common.Enum;
 using MediCare.Common.Interface;
 using MediCare.IApplication.BackEnd.IAppService;
@@ -135,6 +135,125 @@ public class PatientsController : Controller
         TempData["RecordSaved"] = "The medical record was saved and is now visible to the patient.";
 
         return RedirectToAction(nameof(Details), new { id = response.Data.PatientId });
+    }
+
+    /// <summary>Edit a record. The old version is kept, not overwritten.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var response = await _medicalRecordService.GetMyDoctorRecord(id);
+
+        if (response.Code != ResultStatusEnum.Success || response.Data == null)
+        {
+            TempData["RecordError"] = response.Message;
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        var record = response.Data;
+
+        if (!record.IsCurrent)
+        {
+            TempData["RecordError"] = "Only the latest version of a record can be edited.";
+
+            return RedirectToAction(nameof(History), new { id });
+        }
+
+        var model = new DoctorRecordFormViewModel
+        {
+            RecordId = record.MedicalRecordId,
+            AppointmentId = record.AppointmentId,
+            PatientName = record.PatientName,
+            VisitAt = record.VisitAt,
+            Symptoms = record.Symptoms,
+            Diagnosis = record.Diagnosis,
+            TreatmentNotes = record.TreatmentNotes,
+            PrescriptionInstructions = record.PrescriptionInstructions,
+            PrescriptionItems = record.PrescriptionItems
+                .Select(item => new PrescriptionRowViewModel
+                {
+                    MedicationName = item.MedicationName,
+                    Dosage = item.Dosage,
+                    Frequency = item.Frequency,
+                    Duration = item.Duration,
+                    Instructions = item.Instructions
+                })
+                .ToList()
+        };
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(DoctorRecordFormViewModel form)
+    {
+        if (form.RecordId <= default(int))
+        {
+            TempData["RecordError"] = "This record was not found.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        var request = new CreateMedicalRecordRequestDto
+        {
+            Symptoms = form.Symptoms,
+            Diagnosis = form.Diagnosis,
+            TreatmentNotes = form.TreatmentNotes,
+            PrescriptionInstructions = form.PrescriptionInstructions,
+            PrescriptionItems = (form.PrescriptionItems ?? new())
+                .Where(item => !string.IsNullOrWhiteSpace(item.MedicationName))
+                .Select(item => new PrescriptionItemRequestDto
+                {
+                    MedicationName = item.MedicationName,
+                    Dosage = item.Dosage,
+                    Frequency = item.Frequency,
+                    Duration = item.Duration,
+                    Instructions = item.Instructions
+                })
+                .ToList(),
+            Attachments = (form.Files ?? new())
+                .Where(file => file.Length > 0)
+                .Select(file => new AttachmentUploadDto
+                {
+                    FileName = file.FileName,
+                    ContentType = file.ContentType,
+                    Length = file.Length,
+                    Content = file.OpenReadStream(),
+                    AttachmentTypeId = form.AttachmentTypeId
+                })
+                .ToList()
+        };
+
+        var response = await _medicalRecordService.ReviseRecord(form.RecordId, request);
+
+        if (response.Code != ResultStatusEnum.Success || response.Data == null)
+        {
+            form.Error = response.Message;
+
+            return View(form);
+        }
+
+        TempData["RecordSaved"] = "The record was updated. The previous version is kept in the history.";
+
+        return RedirectToAction(nameof(Details), new { id = response.Data.PatientId });
+    }
+
+    /// <summary>Every version of one record, newest first. Old versions stay readable.</summary>
+    [HttpGet]
+    public async Task<IActionResult> History(int id)
+    {
+        var response = await _medicalRecordService.GetRecordHistory(id);
+
+        var model = new DoctorRecordHistoryViewModel
+        {
+            Versions = response.Data ?? new()
+        };
+
+        if (response.Code != ResultStatusEnum.Success)
+            model.Error = response.Message;
+
+        return View(model);
     }
 
     [HttpGet]

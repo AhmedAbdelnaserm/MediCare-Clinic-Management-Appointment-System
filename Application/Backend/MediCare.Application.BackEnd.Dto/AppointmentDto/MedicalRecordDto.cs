@@ -12,6 +12,14 @@ public class MedicalRecordDto
 
     public string PatientName { get; set; } = string.Empty;
 
+    public string PatientGender { get; set; } = string.Empty;
+
+    public DateOnly? PatientDateOfBirth { get; set; }
+
+    public bool IsCurrent { get; set; }
+
+    public int? RootRecordId { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public DateTime VisitAt { get; set; }

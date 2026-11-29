@@ -395,3 +395,14 @@
     .landing-hero--full h1 { font-size: 2.1rem; }
     .landing-steps-grid { grid-template-columns: 1fr; }
 }
+
+/* Email verification page */
+.auth-summary--info { color: #166534; }
+.auth-btn--ghost {
+    background: transparent;
+    color: #0f766e;
+    border: 1.5px solid #0f766e;
+    margin-top: 10px;
+}
+.auth-btn--ghost:hover { background: #f0fdfa; filter: none; transform: none; }
+.auth-btn--ghost:disabled { opacity: .55; cursor: not-allowed; border-color: #94a3b8; color: #64748b; background: transparent; }

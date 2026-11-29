@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using MediCare.Application.BackEnd.Base;
 using MediCare.Application.BackEnd.Dto.AppointmentDto;
 using MediCare.Application.BackEnd.Dto.ClinicAppointmentDto;
@@ -179,16 +179,22 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
         if (slot.ClinicDoctor?.IsActive == false)
             return response.GetErrorResponse("This doctor is not taking bookings right now.");
 
+        var duration = slot.ClinicDoctor?.ConsultationDurationMinutes ?? 30;
+        var newStart = slot.SlotDateTime;
+        var newEnd = newStart.AddMinutes(duration <= 0 ? 30 : duration);
+
+        // Overlap in either direction counts: a visit that starts during another
+        // one, or one that is still running when the new one starts.
         var clash = await UnitOfWork.AppointmentRepository.GetWhereAsync(
             item => item.PatientId == patient.PatientId
-                    && item.StartAt == slot.SlotDateTime
+                    && item.StartAt < newEnd
+                    && newStart < item.EndAt
                     && item.AppointmentStatusId != (int)AppointmentStatus.Cancelled
                     && item.DeleteStatusId == NotDeleted);
 
         if (clash.Count > 0)
-            return response.GetErrorResponse("You already have an appointment at that time.");
+            return response.GetErrorResponse("This time overlaps another appointment of yours. Pick a slot that starts after it ends.");
 
-        var duration = slot.ClinicDoctor?.ConsultationDurationMinutes ?? 30;
         var userId = CurrentUser.UserId;
 
         var appointment = new Appointment
@@ -282,20 +288,24 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
         if (newSlot.SlotId == appointment.SlotId)
             return response.GetErrorResponse("This is already your appointment time.");
 
+        var duration = newSlot.ClinicDoctor?.ConsultationDurationMinutes ?? 30;
+        var newStart = newSlot.SlotDateTime;
+        var newEnd = newStart.AddMinutes(duration <= 0 ? 30 : duration);
+
         var clash = await UnitOfWork.AppointmentRepository.GetWhereAsync(
             item => item.PatientId == patient.PatientId
                     && item.AppointmentId != appointment.AppointmentId
-                    && item.StartAt == newSlot.SlotDateTime
+                    && item.StartAt < newEnd
+                    && newStart < item.EndAt
                     && item.AppointmentStatusId != (int)AppointmentStatus.Cancelled
                     && item.DeleteStatusId == NotDeleted);
 
         if (clash.Count > 0)
-            return response.GetErrorResponse("You already have an appointment at that time.");
+            return response.GetErrorResponse("This time overlaps another appointment of yours. Pick a slot that starts after it ends.");
 
         var oldSlot = await UnitOfWork.SlotRepository.FirstOrDefaultAsync(
             item => item.SlotId == appointment.SlotId);
 
-        var duration = newSlot.ClinicDoctor?.ConsultationDurationMinutes ?? 30;
         var userId = CurrentUser.UserId;
 
         appointment.SlotId = newSlot.SlotId;
@@ -411,7 +421,7 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
                 {
                     PatientId = group.Key,
                     PatientName = name,
-                    Gender = patient?.GenderId ?? string.Empty,
+                    Gender = GenderName(patient?.GenderId),
                     DateOfBirth = patient?.DateOfBirth,
                     AppointmentsCount = group.Count(),
                     LastVisitAt = group
@@ -510,6 +520,11 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
         (int)AppointmentStatus.NoShow => "No Show",
         _ => "Pending"
     };
+
+    private static string GenderName(string? genderId)
+        => int.TryParse(genderId, out var id) && Enum.IsDefined(typeof(GenderEnum), id)
+            ? ((GenderEnum)id).ToString()
+            : string.Empty;
 
     private static string DisplayName(string? fullName) =>
         string.IsNullOrWhiteSpace(fullName) ? "MediCare User" : fullName.Trim();

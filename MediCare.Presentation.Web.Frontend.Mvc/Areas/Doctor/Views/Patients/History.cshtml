@@ -1,0 +1,161 @@
+@model DoctorRecordHistoryViewModel
+@{
+    ViewData["Title"] = "Record history";
+    ViewData["PageTitle"] = "Record History";
+    ViewData["PageIcon"] = "file-text";
+    ViewData["RoleLabel"] = "Doctor";
+
+    var first = Model.Versions.FirstOrDefault();
+    var versionCount = Model.Versions.Count;
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Record History</h1>
+        <p class="page-sub">
+            @if (first != null)
+            {
+                <text>@first.PatientName · @first.Diagnosis · @versionCount version(s), newest first. Old versions are never erased.</text>
+            }
+            else
+            {
+                <text>Every version of this record</text>
+            }
+        </p>
+    </div>
+
+    <div class="page-head-right">
+        <a class="btn-ghost" asp-area="Doctor" asp-controller="Records" asp-action="Index">
+            @DashIcon.Render("arrow-right", 15)
+            Back to records
+        </a>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div>
+            <div class="row-title">@Model.Error</div>
+        </div>
+    </div>
+}
+
+@if (Model.Versions.Count == 0 && string.IsNullOrWhiteSpace(Model.Error))
+{
+    <section class="panel">
+        <div class="empty-state">
+            @DashIcon.Render("file-text", 22)
+            <span>This record was not found.</span>
+        </div>
+    </section>
+}
+else
+{
+    var versionNumber = Model.Versions.Count;
+
+    foreach (var record in Model.Versions)
+    {
+        <section class="panel mb-3">
+            <div class="record-head mb-2">
+                <span class="stat-icon stat-icon--violet">@DashIcon.Render("file-text", 17)</span>
+                <div class="row-main">
+                    <div class="record-title">
+                        Version @versionNumber
+                        @if (record.IsCurrent)
+                        {
+                            <span class="badge badge--confirmed">Current</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge--muted">Old version</span>
+                        }
+                    </div>
+                    <div class="record-meta">
+                        Saved @record.CreatedAt.ToString("MMM d, yyyy hh:mm tt") · Visit @record.VisitAt.ToString("MMM d, yyyy") · @record.DoctorName
+                        @if (!string.IsNullOrWhiteSpace(record.ClinicName))
+                        {
+                            <span>· @record.ClinicName</span>
+                        }
+                    </div>
+                    <div class="record-meta">
+                        Patient: @record.PatientName
+                        @if (!string.IsNullOrWhiteSpace(record.PatientGender))
+                        {
+                            <span>· @record.PatientGender</span>
+                        }
+                    </div>
+                </div>
+                @if (record.IsCurrent)
+                {
+                    <a class="btn-ghost btn-ghost--accent" asp-area="Doctor" asp-controller="Patients" asp-action="Edit" asp-route-id="@record.MedicalRecordId">
+                        @DashIcon.Render("plus", 14)
+                        Edit
+                    </a>
+                }
+            </div>
+
+            <div class="record-grid">
+                <div>
+                    <div class="record-block-label">Symptoms</div>
+                    <div class="record-block-text">@(string.IsNullOrWhiteSpace(record.Symptoms) ? "-" : record.Symptoms)</div>
+                </div>
+                <div>
+                    <div class="record-block-label">Diagnosis</div>
+                    <div class="record-block-text">@record.Diagnosis</div>
+                </div>
+                <div>
+                    <div class="record-block-label">Treatment</div>
+                    <div class="record-block-text">@(string.IsNullOrWhiteSpace(record.TreatmentNotes) ? "-" : record.TreatmentNotes)</div>
+                </div>
+            </div>
+
+            @if (record.PrescriptionItems.Count > 0 || !string.IsNullOrWhiteSpace(record.PrescriptionInstructions))
+            {
+                <div class="record-block-label mt-2">Prescription</div>
+                @if (record.PrescriptionItems.Count > 0)
+                {
+                    <ul class="rx-list">
+                        @foreach (var item in record.PrescriptionItems)
+                        {
+                            var details = string.Join(" · ", new[] { item.Dosage, item.Frequency, item.Duration }.Where(part => !string.IsNullOrWhiteSpace(part)));
+                            <li class="rx-item">
+                                <strong>@item.MedicationName</strong>
+                                @if (!string.IsNullOrWhiteSpace(details))
+                                {
+                                    <span>@details</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(item.Instructions))
+                                {
+                                    <span>· @item.Instructions</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+                @if (!string.IsNullOrWhiteSpace(record.PrescriptionInstructions))
+                {
+                    <div class="record-block-text">@record.PrescriptionInstructions</div>
+                }
+            }
+
+            @if (record.Attachments.Count > 0)
+            {
+                <div class="record-block-label mt-2">Files</div>
+                <div class="file-list">
+                    @foreach (var file in record.Attachments)
+                    {
+                        <a class="file-chip" asp-area="Doctor" asp-controller="Patients" asp-action="Download" asp-route-id="@file.UploadedAttachmentId">
+                            @DashIcon.Render("download", 13)
+                            @file.FileName
+                            <small>@file.AttachmentTypeName · @((file.FileSize / 1024.0).ToString("0")) KB</small>
+                        </a>
+                    }
+                </div>
+            }
+        </section>
+
+        versionNumber--;
+    }
+}

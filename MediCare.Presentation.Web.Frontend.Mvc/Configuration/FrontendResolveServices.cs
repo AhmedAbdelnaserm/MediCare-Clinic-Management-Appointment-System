@@ -1,4 +1,4 @@
-﻿using MediCare.Application.BackEnd.AppService;
+using MediCare.Application.BackEnd.AppService;
 using MediCare.Application.BackEnd.Localization;
 using MediCare.Application.Identity.AppService;
 using MediCare.Common.Interface;
@@ -39,6 +39,8 @@ public static class FrontendResolveServices
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IFileStorageService, FileStorageService>();
         services.AddScoped<IDashboardService, DashboardService>();
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
+        services.AddScoped<IEmailVerificationService, EmailVerificationService>();
 
         return services;
     }

@@ -1,4 +1,4 @@
-﻿using MediCare.Application.BackEnd.Dto.SuperAdminDto;
+using MediCare.Application.BackEnd.Dto.SuperAdminDto;
 using MediCare.IApplication.BackEnd.IAppService;
 using MediCare.Common.Enum;
 using MediCare.Core.Entity.Entity;
@@ -14,7 +14,7 @@ namespace MediCare.Application.BackEnd.AppService;
 public class SuperAdminDirectoryAppService : ISuperAdminDirectoryAppService
 {
     private const string AppointmentIncludes =
-        "Patient.User,Slot.ClinicDoctor.Doctor.User,Slot.ClinicDoctor.Doctor.Specialization,Slot.ClinicDoctor.Clinic,MedicalRecord";
+        "Patient.User,Slot.ClinicDoctor.Doctor.User,Slot.ClinicDoctor.Doctor.Specialization,Slot.ClinicDoctor.Clinic,MedicalRecords";
 
     private readonly IUnitOfWork _unitOfWork;
 
@@ -260,8 +260,9 @@ public class SuperAdminDirectoryAppService : ISuperAdminDirectoryAppService
             StatusName = StatusName(appointment),
             CancelledAtUtc = appointment.CancelledAtUtc,
             CancellationReason = appointment.CancellationReason,
-            HasMedicalRecord = appointment.MedicalRecord != null
-                && appointment.MedicalRecord.DeleteStatusId == (int)DeleteStatusEnum.NotDeleted,
+            HasMedicalRecord = appointment.MedicalRecords != null
+                && appointment.MedicalRecords.Any(record => record.IsCurrent
+                    && record.DeleteStatusId == (int)DeleteStatusEnum.NotDeleted),
             BookedAt = appointment.CreationTime
         };
     }

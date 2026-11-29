@@ -1951,3 +1951,6 @@ a.quick-card {
 .mt-3 {
     margin-top: 14px;
 }
+
+/* Record versioning actions */
+.record-actions { display: flex; gap: 8px; margin: 10px 0 2px; }

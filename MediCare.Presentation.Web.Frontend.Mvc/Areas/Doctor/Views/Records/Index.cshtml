@@ -63,7 +63,13 @@
                     <tr data-searchable="@record.PatientName @record.Diagnosis @record.ClinicName">
                         <td class="cell-strong">@record.VisitAt.ToString("ddd d MMM yyyy")</td>
                         <td>@record.PatientName</td>
-                        <td>@record.Diagnosis</td>
+                        <td>
+                            @record.Diagnosis
+                            @if (record.RootRecordId != null)
+                            {
+                                <span class="badge badge--muted">Updated</span>
+                            }
+                        </td>
                         <td>@(string.IsNullOrWhiteSpace(record.ClinicName) ? "-" : record.ClinicName)</td>
                         <td>
                             @if (record.PrescriptionItems.Count > 0)
@@ -90,6 +96,16 @@
                                asp-action="Details" asp-route-id="@record.PatientId">
                                 @DashIcon.Render("file-text", 13)
                                 Patient file
+                            </a>
+                            <a class="btn-ghost btn-xs" asp-area="Doctor" asp-controller="Patients"
+                               asp-action="Edit" asp-route-id="@record.MedicalRecordId">
+                                @DashIcon.Render("plus", 13)
+                                Edit
+                            </a>
+                            <a class="btn-ghost btn-xs" asp-area="Doctor" asp-controller="Patients"
+                               asp-action="History" asp-route-id="@record.MedicalRecordId">
+                                @DashIcon.Render("file-text", 13)
+                                History
                             </a>
                         </td>
                     </tr>
