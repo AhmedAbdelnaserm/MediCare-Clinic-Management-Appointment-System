@@ -365,6 +365,81 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
         return response.GetSuccessResponse(MapToDto(appointment), "Your appointment was rescheduled.");
     }
 
+    public async Task<ResponseDto<bool>> CancelMyAppointment(int appointmentId, string? reason = null)
+    {
+        var response = new ResponseDto<bool>();
+
+        if (appointmentId <= default(int))
+            return response.GetErrorResponse(Localization.InvalidData);
+
+        var patient = await GetCurrentPatient();
+
+        if (patient == null)
+            return response.GetErrorResponse("Patient profile was not found for the current user.");
+
+        var appointment = await UnitOfWork.AppointmentRepository.GetAppointment(appointmentId);
+
+        // Own appointments only: an id from the URL never reaches somebody else's visit.
+        if (appointment == null || appointment.PatientId != patient.PatientId)
+            return response.GetErrorResponse("This appointment was not found.");
+
+        if (appointment.AppointmentStatusId == (int)AppointmentStatus.Cancelled)
+            return response.GetErrorResponse("This appointment is already cancelled.");
+
+        if (appointment.AppointmentStatusId != (int)AppointmentStatus.Confirmed)
+            return response.GetErrorResponse("Only a confirmed appointment can be cancelled.");
+
+        if (appointment.StartAt <= DateTime.Now)
+            return response.GetErrorResponse("A past appointment cannot be cancelled.");
+
+        var cleanReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+
+        if (cleanReason != null && cleanReason.Length > 300)
+            cleanReason = cleanReason[..300];
+
+        var slot = await UnitOfWork.SlotRepository.FirstOrDefaultAsync(item => item.SlotId == appointment.SlotId);
+
+        appointment.AppointmentStatusId = (int)AppointmentStatus.Cancelled;
+        appointment.CancelledAtUtc = DateTime.UtcNow;
+        appointment.CancellationReason = cleanReason;
+        appointment.LastModificationTime = DateTime.UtcNow;
+        appointment.LastModifierUserId = CurrentUser.UserId;
+
+        // Only a slot that has not happened yet goes back to the pool.
+        if (slot != null && slot.SlotDateTime > DateTime.Now)
+        {
+            slot.IsAvailable = true;
+            UnitOfWork.SlotRepository.Update(slot);
+        }
+
+        try
+        {
+            UnitOfWork.AppointmentRepository.Update(appointment);
+
+            var when = appointment.StartAt.ToString("ddd d MMM, hh:mm tt");
+            var patientName = DisplayName(patient.User?.FullName ?? patient.Name);
+
+            await _notifications.PublishAsync(
+                appointment.Slot?.ClinicDoctor?.Doctor?.UserId,
+                "Appointment cancelled",
+                $"{patientName} cancelled the visit on {when}",
+                "/Doctor/Appointments",
+                "calendar",
+                "orange",
+                "appointment");
+
+            await UnitOfWork.Commit();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Patient cancelling appointment {AppointmentId} failed", appointmentId);
+
+            return response.GetErrorResponse("The appointment could not be cancelled. Please try again.");
+        }
+
+        return response.GetSuccessResponse(true, "Your appointment was cancelled.");
+    }
+
     public async Task<ResponseDto<List<DoctorScheduleItemDto>>> GetMyDoctorSchedule()
     {
         var response = new ResponseDto<List<DoctorScheduleItemDto>>();

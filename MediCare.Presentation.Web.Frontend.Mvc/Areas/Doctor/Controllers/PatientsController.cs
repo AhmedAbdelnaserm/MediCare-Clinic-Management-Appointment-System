@@ -241,19 +241,21 @@ public class PatientsController : Controller
 
     /// <summary>Every version of one record, newest first. Old versions stay readable.</summary>
     [HttpGet]
+    // id here is a medical RECORD id (not a patient id), like Edit.
     public async Task<IActionResult> History(int id)
     {
         var response = await _medicalRecordService.GetRecordHistory(id);
 
-        var model = new DoctorRecordHistoryViewModel
+        // A record that does not exist, or is not this doctor's, is a plain 404.
+        if (response.Code != ResultStatusEnum.Success
+            || response.Data == null
+            || response.Data.Count == 0)
+            return NotFound();
+
+        return View(new DoctorRecordHistoryViewModel
         {
-            Versions = response.Data ?? new()
-        };
-
-        if (response.Code != ResultStatusEnum.Success)
-            model.Error = response.Message;
-
-        return View(model);
+            Versions = response.Data
+        });
     }
 
     [HttpGet]

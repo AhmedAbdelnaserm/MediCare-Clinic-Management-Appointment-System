@@ -141,6 +141,24 @@ public class AppointmentsController : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cancel(int id, string? reason = null)
+    {
+        var response = await _appointmentService.CancelMyAppointment(id, reason);
+
+        if (response.Code != ResultStatusEnum.Success)
+        {
+            TempData["Error"] = response.Message;
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        await _appointmentEmails.SendCancellationNoticeAsync(id, string.IsNullOrWhiteSpace(reason) ? null : reason.Trim());
+
+        TempData["Success"] = "Your appointment was cancelled.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
     private async Task<PatientBookViewModel?> BuildBookModel(int doctorId, int? clinicId, DateTime? date)
     {
         var doctor = await _directoryService.GetDoctor(doctorId);

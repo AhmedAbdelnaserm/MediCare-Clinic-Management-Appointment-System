@@ -54,6 +54,24 @@ public class AccountController : Controller
         if (!ModelState.IsValid)
             return View(model);
 
+        // The same email registered before but never verified: nobody has proved
+        // they own it, so this attempt takes over that account and a new code goes out.
+        var pending = await FindUnconfirmedAsync(model.Email, UserRolesEnum.Patient);
+
+        if (pending != null)
+        {
+            var refreshed = await RefreshUnconfirmedAsync(
+                pending, model.FullName, model.PhoneNumber, model.Password);
+
+            if (!refreshed.Succeeded)
+            {
+                AddIdentityErrors(refreshed);
+                return View(model);
+            }
+
+            return await SendRegistrationCodeAndRedirectAsync(pending);
+        }
+
         await using var transaction =
             await _context.Database.BeginTransactionAsync();
 
@@ -114,6 +132,55 @@ public class AccountController : Controller
     }
 
     // =========================
+    // Unconfirmed registrations
+    // =========================
+
+    /// <summary>An account for this email that never verified its code, in the given role.</summary>
+    private async Task<ApplicationUser?> FindUnconfirmedAsync(string? email, UserRolesEnum role)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            return null;
+
+        var user = await _userManager.FindByEmailAsync(email.Trim());
+
+        if (user == null || user.EmailConfirmed)
+            return null;
+
+        return await _userManager.IsInRoleAsync(user, role.ToString()) ? user : null;
+    }
+
+    private async Task<IdentityResult> RefreshUnconfirmedAsync(
+        ApplicationUser user, string fullName, string? phoneNumber, string password)
+    {
+        user.FullName = fullName.Trim();
+        user.PhoneNumber = phoneNumber?.Trim();
+
+        var update = await _userManager.UpdateAsync(user);
+
+        if (!update.Succeeded)
+            return update;
+
+        var remove = await _userManager.RemovePasswordAsync(user);
+
+        if (!remove.Succeeded)
+            return remove;
+
+        return await _userManager.AddPasswordAsync(user, password);
+    }
+
+    private async Task<IActionResult> SendRegistrationCodeAndRedirectAsync(ApplicationUser user)
+    {
+        var send = await _emailVerification.SendCodeAsync(
+            user.Email!,
+            EmailVerificationService.PurposeRegistration);
+
+        if (!send.Success)
+            TempData["VerifyError"] = send.Error;
+
+        return RedirectToAction(nameof(VerifyEmail), new { email = user.Email });
+    }
+
+    // =========================
     // Doctor Registration
     // =========================
 
@@ -155,6 +222,36 @@ public class AccountController : Controller
 
             await LoadSpecializationsAsync(model);
             return View(model);
+        }
+
+        var pendingDoctor = await FindUnconfirmedAsync(model.Email, UserRolesEnum.Doctor);
+
+        if (pendingDoctor != null)
+        {
+            var refreshed = await RefreshUnconfirmedAsync(
+                pendingDoctor, model.FullName, model.PhoneNumber, model.Password);
+
+            if (!refreshed.Succeeded)
+            {
+                AddIdentityErrors(refreshed);
+                await LoadSpecializationsAsync(model);
+                return View(model);
+            }
+
+            var existingDoctor = await _context.Doctors
+                .FirstOrDefaultAsync(d => d.UserId == pendingDoctor.Id);
+
+            if (existingDoctor != null)
+            {
+                existingDoctor.SpecializationId = model.SpecializationId;
+                existingDoctor.EnName = model.FullName.Trim();
+                existingDoctor.DoctorDegree = model.DoctorDegree?.Trim();
+                existingDoctor.LastModificationTime = DateTime.UtcNow;
+
+                await _context.SaveChangesAsync();
+            }
+
+            return await SendRegistrationCodeAndRedirectAsync(pendingDoctor);
         }
 
         await using var transaction =

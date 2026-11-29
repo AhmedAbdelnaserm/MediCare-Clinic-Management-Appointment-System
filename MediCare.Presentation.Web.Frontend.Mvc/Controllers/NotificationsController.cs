@@ -15,6 +15,22 @@ public class NotificationsController : Controller
         _notifications = notifications;
     }
 
+    /// <summary>The bell panel lives on every dashboard; the bare address goes to the user's own dashboard.</summary>
+    [HttpGet]
+    public IActionResult Index()
+    {
+        if (User.IsInRole(UserRolesEnum.SuperAdmin.ToString()))
+            return RedirectToAction("Index", "Dashboard", new { area = "SuperAdmin" });
+
+        if (User.IsInRole(UserRolesEnum.ClinicAdmin.ToString()))
+            return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+
+        if (User.IsInRole(UserRolesEnum.Doctor.ToString()))
+            return RedirectToAction("Index", "Dashboard", new { area = "Doctor" });
+
+        return RedirectToAction("Index", "Dashboard", new { area = "Patient" });
+    }
+
     [HttpGet]
     public async Task<IActionResult> Summary()
     {

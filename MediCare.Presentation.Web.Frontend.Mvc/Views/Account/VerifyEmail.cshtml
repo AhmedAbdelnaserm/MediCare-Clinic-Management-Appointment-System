@@ -54,7 +54,7 @@
 
             <form asp-controller="Account" asp-action="ResendVerificationCode" method="post" class="mt-2">
                 <input type="hidden" name="email" value="@Model.Email" />
-                <button type="submit" class="auth-btn auth-btn--ghost" @(Model.ResendCooldownSeconds > 0 ? "disabled" : "")>
+                <button type="submit" class="auth-btn auth-btn--ghost" data-resend-seconds="@Model.ResendCooldownSeconds" @(Model.ResendCooldownSeconds > 0 ? "disabled" : "")>
                     @(Model.ResendCooldownSeconds > 0
                         ? $"Resend code (wait {Model.ResendCooldownSeconds}s)"
                         : "Resend code")
@@ -67,3 +67,7 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script src="~/js/resend-countdown.js" asp-append-version="true"></script>
+}

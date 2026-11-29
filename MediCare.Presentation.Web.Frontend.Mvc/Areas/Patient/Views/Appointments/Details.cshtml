@@ -94,5 +94,13 @@
                 Reschedule
             </a>
         </div>
+
+        <form method="post" asp-area="Patient" asp-controller="Appointments" asp-action="Cancel"
+              asp-route-id="@Model.AppointmentId" class="form-actions"
+              onsubmit="return confirm('Cancel this appointment?');">
+            @Html.AntiForgeryToken()
+            <input type="text" name="reason" maxlength="300" class="input" placeholder="Reason (optional)" />
+            <button type="submit" class="btn-ghost">Cancel appointment</button>
+        </form>
     }
 </section>

@@ -24,6 +24,9 @@ public interface IAppointmentAppService
     /// <summary>Moves one of the signed-in patient's own confirmed appointments to a new slot with the same doctor.</summary>
     Task<ResponseDto<AppointmentDto>> RescheduleMyAppointment(int appointmentId, int newSlotId);
 
+    /// <summary>Cancels one of the signed-in patient's own confirmed, future appointments and frees its slot.</summary>
+    Task<ResponseDto<bool>> CancelMyAppointment(int appointmentId, string? reason = null);
+
     /// <summary>Working hours of the signed in doctor grouped by clinic.</summary>
     Task<ResponseDto<List<DoctorScheduleItemDto>>> GetMyDoctorSchedule();
 
