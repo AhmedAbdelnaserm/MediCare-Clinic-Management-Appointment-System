@@ -47,6 +47,14 @@
     </div>
 </div>
 
+@if (TempData["Error"] is string tempError)
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div><div class="row-title">@tempError</div></div>
+    </div>
+}
+
 @if (!string.IsNullOrWhiteSpace(Model.Error))
 {
     <div class="card notice">
@@ -70,6 +78,7 @@
                     <th>Specialization</th>
                     <th>Clinic</th>
                     <th>Status</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
@@ -82,6 +91,11 @@
                         <td>@appointment.SpecializationName</td>
                         <td>@appointment.ClinicName</td>
                         <td><span class="badge badge--@Tone(appointment.AppointmentStatusId)">@appointment.StatusName</span></td>
+                        <td class="cell-actions">
+                            <a class="btn-ghost btn-ghost--sm"
+                               asp-area="Patient" asp-controller="Appointments" asp-action="Details"
+                               asp-route-id="@appointment.AppointmentId">Details</a>
+                        </td>
                     </tr>
                 }
             </tbody>

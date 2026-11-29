@@ -56,6 +56,10 @@
     </div>
 
     <div class="form-actions">
-        <span class="btn-primary is-soon" title="Booking screen is coming soon">Book an appointment</span>
+        <a class="btn-primary" asp-area="Patient" asp-controller="Appointments" asp-action="Book"
+           asp-route-doctorId="@Model.DoctorId">
+            @DashIcon.Render("calendar-plus", 16)
+            Book an appointment
+        </a>
     </div>
 </section>

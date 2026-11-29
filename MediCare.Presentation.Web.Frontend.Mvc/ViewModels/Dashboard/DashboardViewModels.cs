@@ -82,6 +82,8 @@ public class DashboardActivityViewModel
 
 public class DashboardUpcomingAppointmentViewModel
 {
+    public int AppointmentId { get; set; }
+
     public string DoctorName { get; set; } = string.Empty;
 
     public string Specialty { get; set; } = string.Empty;

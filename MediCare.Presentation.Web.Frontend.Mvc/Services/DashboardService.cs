@@ -342,6 +342,7 @@ public class DashboardService : IDashboardService
             .OrderBy(a => a.StartAt)
             .Select(a => new
             {
+                a.AppointmentId,
                 a.StartAt,
                 a.AppointmentStatusId,
                 DoctorName = a.Slot.ClinicDoctor.Doctor.User != null ? a.Slot.ClinicDoctor.Doctor.User.FullName : null,
@@ -356,6 +357,7 @@ public class DashboardService : IDashboardService
 
             model.Upcoming = new DashboardUpcomingAppointmentViewModel
             {
+                AppointmentId = upcoming.AppointmentId,
                 DoctorName = doctorName.StartsWith("Dr", StringComparison.OrdinalIgnoreCase) ? doctorName : $"Dr. {doctorName}",
                 Specialty = string.IsNullOrWhiteSpace(upcoming.Specialty) ? "Consultation" : upcoming.Specialty,
                 ClinicName = string.IsNullOrWhiteSpace(upcoming.ClinicName) ? "-" : upcoming.ClinicName,

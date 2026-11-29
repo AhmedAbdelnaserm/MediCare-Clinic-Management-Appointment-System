@@ -1,0 +1,70 @@
+@model WalkInPatientViewModel
+@{
+    ViewData["Title"] = "Add Patient";
+    ViewData["PageTitle"] = "Add Patient";
+    ViewData["PageIcon"] = "user-plus";
+    ViewData["RoleLabel"] = "Clinic Admin";
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Add Patient</h1>
+        <p class="page-sub">Register a walk-in patient with a name and a phone number, no account needed</p>
+    </div>
+
+    <div class="page-head-right">
+        <a class="btn-ghost" asp-area="Admin" asp-controller="Patients" asp-action="Index">
+            @DashIcon.Render("arrow-right", 15)
+            Back to patients
+        </a>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div>
+            <div class="row-title">@Model.Error</div>
+        </div>
+    </div>
+}
+
+<form method="post" asp-area="Admin" asp-controller="Patients" asp-action="Create">
+    @Html.AntiForgeryToken()
+
+    <section class="panel mb-3">
+        <div class="form-grid">
+            <div class="field">
+                <label for="Name">Patient name</label>
+                <input class="input" type="text" id="Name" name="Name" value="@Model.Name"
+                       placeholder="Full name" maxlength="200" required />
+            </div>
+
+            <div class="field">
+                <label for="Phone">Phone</label>
+                <input class="input" type="tel" id="Phone" name="Phone" value="@Model.Phone"
+                       placeholder="01xxxxxxxxx" maxlength="20" required />
+                <span class="field-hint">If this phone is already registered, you will be asked to look the patient up instead.</span>
+            </div>
+
+            <div class="field">
+                <label for="GenderId">Gender</label>
+                <select class="select" id="GenderId" name="GenderId">
+                    <option value="" selected="@(string.IsNullOrWhiteSpace(Model.GenderId))">Not specified</option>
+                    <option value="1" selected="@(Model.GenderId == "1")">Male</option>
+                    <option value="2" selected="@(Model.GenderId == "2")">Female</option>
+                    <option value="3" selected="@(Model.GenderId == "3")">Other</option>
+                </select>
+            </div>
+        </div>
+    </section>
+
+    <div class="form-actions">
+        <button type="submit" class="btn-primary">
+            @DashIcon.Render("user-plus", 16)
+            Register patient
+        </button>
+        <a class="btn-ghost" asp-area="Admin" asp-controller="Patients" asp-action="Index">Cancel</a>
+    </div>
+</form>

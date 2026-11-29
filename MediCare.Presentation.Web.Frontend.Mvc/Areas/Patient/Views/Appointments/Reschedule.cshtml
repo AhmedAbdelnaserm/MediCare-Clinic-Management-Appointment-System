@@ -1,0 +1,118 @@
+@model PatientRescheduleViewModel
+@{
+    ViewData["Title"] = "Reschedule Appointment";
+    ViewData["PageTitle"] = "Reschedule";
+    ViewData["PageIcon"] = "calendar";
+    ViewData["RoleLabel"] = "Patient";
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Reschedule Appointment</h1>
+        <p class="page-sub">Pick a new time with @Model.DoctorName</p>
+    </div>
+
+    <div class="page-head-right">
+        <a class="btn-ghost" asp-area="Patient" asp-controller="Appointments" asp-action="Details" asp-route-id="@Model.AppointmentId">
+            @DashIcon.Render("arrow-right", 15)
+            Back to details
+        </a>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div>
+            <div class="row-title">@Model.Error</div>
+            <div class="row-sub">Your appointment was not changed.</div>
+        </div>
+    </div>
+}
+
+<section class="panel mb-3">
+    <div class="panel-head">
+        <h2 class="panel-title">Current appointment</h2>
+    </div>
+
+    <div class="detail-grid">
+        <div class="detail-item">
+            <div class="detail-label">Doctor</div>
+            <div class="detail-value">@Model.DoctorName</div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-label">Specialization</div>
+            <div class="detail-value">@Model.SpecializationName</div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-label">Current time</div>
+            <div class="detail-value">@Model.CurrentStartAt.ToString("ddd, MMM d yyyy · hh:mm tt")</div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-label">Clinic</div>
+            <div class="detail-value">@Model.ClinicName</div>
+        </div>
+    </div>
+
+    <form method="get" asp-area="Patient" asp-controller="Appointments" asp-action="Reschedule" class="mt-3">
+        <input type="hidden" name="id" value="@Model.AppointmentId" />
+
+        <div class="form-grid">
+            <div class="field">
+                <label for="date">New date</label>
+                <input class="input" type="date" id="date" name="date"
+                       value="@Model.Date.ToString("yyyy-MM-dd")"
+                       min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn-ghost">@DashIcon.Render("search", 15) Show free slots</button>
+        </div>
+    </form>
+</section>
+
+<form method="post" asp-area="Patient" asp-controller="Appointments" asp-action="Reschedule">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="@Model.AppointmentId" />
+    <input type="hidden" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" />
+
+    <section class="panel mb-3">
+        <div class="panel-head">
+            <h2 class="panel-title">New slot</h2>
+            <span class="panel-link">@Model.Slots.Count free slot(s) on @Model.Date.ToString("ddd d MMM yyyy")</span>
+        </div>
+
+        @if (Model.Slots.Count == 0)
+        {
+            <div class="empty-state">
+                @DashIcon.Render("calendar", 22)
+                <span>No free slots on this day. Try another date.</span>
+            </div>
+        }
+        else
+        {
+            <div class="slot-grid">
+                @foreach (var slot in Model.Slots)
+                {
+                    <label class="slot-option">
+                        <input type="radio" name="slotId" value="@slot.SlotId" checked="@(Model.SlotId == slot.SlotId)" />
+                        <span>
+                            <span class="slot-option-time">@slot.StartAt.ToString("hh:mm tt")</span>
+                            <span class="slot-option-doctor">@slot.ClinicName</span>
+                        </span>
+                    </label>
+                }
+            </div>
+        }
+    </section>
+
+    <div class="form-actions">
+        <button type="submit" class="btn-primary" disabled="@(Model.Slots.Count == 0)">
+            @DashIcon.Render("check", 16)
+            Confirm new time
+        </button>
+        <a class="btn-ghost" asp-area="Patient" asp-controller="Appointments" asp-action="Details" asp-route-id="@Model.AppointmentId">Cancel</a>
+    </div>
+</form>

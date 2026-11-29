@@ -27,6 +27,10 @@ public class ClinicSlotDto
 
     public string SpecializationName { get; set; } = string.Empty;
 
+    public int ClinicId { get; set; }
+
+    public string ClinicName { get; set; } = string.Empty;
+
     public DateTime StartAt { get; set; }
 
     public int DurationMinutes { get; set; }

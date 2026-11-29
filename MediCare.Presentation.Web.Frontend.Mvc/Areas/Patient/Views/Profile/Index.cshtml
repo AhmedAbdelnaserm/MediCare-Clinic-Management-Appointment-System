@@ -13,7 +13,22 @@
         <h1 class="page-title">My Profile</h1>
         <p class="page-sub">Your account and health details</p>
     </div>
+
+    <div class="page-head-right">
+        <a class="btn-primary" asp-area="Patient" asp-controller="Profile" asp-action="Edit">
+            @DashIcon.Render("settings", 16)
+            Edit Profile
+        </a>
+    </div>
 </div>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--green">@DashIcon.Render("check", 20)</span>
+        <div><div class="row-title">@success</div></div>
+    </div>
+}
 
 @if (ViewBag.Error is string error && !string.IsNullOrWhiteSpace(error))
 {

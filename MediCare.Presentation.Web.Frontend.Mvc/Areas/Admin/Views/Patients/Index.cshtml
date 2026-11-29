@@ -20,6 +20,10 @@
     </div>
 
     <div class="page-head-right">
+        <a class="btn-ghost" asp-area="Admin" asp-controller="Patients" asp-action="Create">
+            @DashIcon.Render("user-plus", 16)
+            Add patient
+        </a>
         <a class="btn-primary" asp-area="Admin" asp-controller="Appointments" asp-action="Book">
             @DashIcon.Render("calendar-plus", 16)
             Book appointment

@@ -137,7 +137,8 @@
                             <div class="entity-fee">
                                 @doctor.ConsultationFee.ToString("0.##") <span>EGP / visit</span>
                             </div>
-                            <span class="btn-ghost is-soon" title="Booking screen is coming soon">Book</span>
+                            <a class="btn-ghost" asp-area="Patient" asp-controller="Appointments" asp-action="Book"
+                               asp-route-doctorId="@doctor.DoctorId">Book</a>
                         </div>
                     </article>
                 }

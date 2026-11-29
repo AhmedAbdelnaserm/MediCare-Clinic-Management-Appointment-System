@@ -112,11 +112,10 @@
                     <span class="quick-label">New Appointment</span>
                 </a>
 
-                <span class="quick-card is-soon" title="Coming soon">
+                <a class="quick-card" asp-area="Admin" asp-controller="Patients" asp-action="Create">
                     <span class="quick-icon stat-icon--green">@DashIcon.Render("user-plus", 17)</span>
                     <span class="quick-label">Add Patient</span>
-                    <span class="soon-tag">Soon</span>
-                </span>
+                </a>
 
                 <a class="quick-card" asp-area="Admin" asp-controller="Doctors" asp-action="Add">
                     <span class="quick-icon stat-icon--blue">@DashIcon.Render("stethoscope", 17)</span>

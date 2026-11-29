@@ -64,8 +64,12 @@
                 </div>
 
                 <div class="appt-actions">
-                    <span class="btn-ghost is-soon" title="Coming soon">View Details</span>
-                    <span class="btn-ghost btn-ghost--accent is-soon" title="Coming soon">Reschedule</span>
+                    <a class="btn-ghost"
+                       asp-area="Patient" asp-controller="Appointments" asp-action="Details"
+                       asp-route-id="@Model.Upcoming.AppointmentId">View Details</a>
+                    <a class="btn-ghost btn-ghost--accent"
+                       asp-area="Patient" asp-controller="Appointments" asp-action="Reschedule"
+                       asp-route-id="@Model.Upcoming.AppointmentId">Reschedule</a>
                 </div>
             </div>
         }
@@ -84,26 +88,26 @@
         </div>
 
         <div class="health-list">
-            <span class="health-row is-soon" title="Coming soon">
+            <a class="health-row" asp-area="Patient" asp-controller="Records" asp-action="Index">
                 <span class="quick-icon stat-icon--blue">@DashIcon.Render("file-text", 16)</span>
                 <span class="health-label">Medical Records</span>
                 <span class="health-count">@Model.MedicalRecordsCount</span>
                 @DashIcon.Render("chevron-right", 15)
-            </span>
+            </a>
 
-            <span class="health-row is-soon" title="Coming soon">
+            <a class="health-row" asp-area="Patient" asp-controller="Records" asp-action="Index">
                 <span class="quick-icon stat-icon--orange">@DashIcon.Render("pill", 16)</span>
                 <span class="health-label">Prescriptions</span>
                 <span class="health-count">@Model.PrescriptionsCount</span>
                 @DashIcon.Render("chevron-right", 15)
-            </span>
+            </a>
 
-            <span class="health-row is-soon" title="Coming soon">
+            <a class="health-row" asp-area="Patient" asp-controller="Appointments" asp-action="Index" asp-route-scope="past">
                 <span class="quick-icon stat-icon--green">@DashIcon.Render("clock", 16)</span>
                 <span class="health-label">Visits History</span>
                 <span class="health-count">@Model.VisitsCount</span>
                 @DashIcon.Render("chevron-right", 15)
-            </span>
+            </a>
         </div>
     </section>
 </div>

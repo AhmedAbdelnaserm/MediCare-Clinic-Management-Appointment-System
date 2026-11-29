@@ -292,11 +292,16 @@ public class SuperAdminDirectoryAppService : ISuperAdminDirectoryAppService
         }
 
         var t = term.Trim();
+
+        // Email only matches a full-address search: a single letter should hit
+        // names and specializations, never random characters inside an email.
+        var searchEmail = t.Contains('@');
+
         return doctors
             .Where(d => d.Name.Contains(t, StringComparison.OrdinalIgnoreCase)
                 || d.SpecializationName.Contains(t, StringComparison.OrdinalIgnoreCase)
                 || d.ClinicNames.Any(c => c.Contains(t, StringComparison.OrdinalIgnoreCase))
-                || d.Email.Contains(t, StringComparison.OrdinalIgnoreCase))
+                || (searchEmail && d.Email.Contains(t, StringComparison.OrdinalIgnoreCase)))
             .ToList();
     }
 
@@ -308,9 +313,13 @@ public class SuperAdminDirectoryAppService : ISuperAdminDirectoryAppService
         }
 
         var t = term.Trim();
+
+        // Same rule as doctors: email matches only a full-address search.
+        var searchEmail = t.Contains('@');
+
         return patients
             .Where(p => p.Name.Contains(t, StringComparison.OrdinalIgnoreCase)
-                || p.Email.Contains(t, StringComparison.OrdinalIgnoreCase)
+                || (searchEmail && p.Email.Contains(t, StringComparison.OrdinalIgnoreCase))
                 || p.Phone.Contains(t, StringComparison.OrdinalIgnoreCase))
             .ToList();
     }
