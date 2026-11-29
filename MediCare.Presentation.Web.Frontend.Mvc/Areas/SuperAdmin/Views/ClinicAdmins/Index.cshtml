@@ -1,138 +1,109 @@
-﻿@model List<MediCare.Application.Identity.Dto.ClinicAdminDto.ClinicAdminDto>
+@model List<MediCare.Application.Identity.Dto.ClinicAdminDto.ClinicAdminDto>
 
 @{
     ViewData["Title"] = "Clinic Admins";
+    ViewData["PageTitle"] = "Clinic Admins";
+    ViewData["PageIcon"] = "shield";
+    ViewData["RoleLabel"] = "Platform Administrator";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>Clinic Admins</h2>
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Clinic Admins</h1>
+        <p class="page-sub">The people who run each clinic on the platform</p>
+    </div>
 
-    <a asp-area="SuperAdmin"
-       asp-controller="ClinicAdmins"
-       asp-action="Create"
-       class="btn btn-primary">
-        Add Clinic Admin
-    </a>
+    <div class="page-head-right">
+        <a class="btn-primary" asp-area="SuperAdmin" asp-controller="ClinicAdmins" asp-action="Create">
+            @DashIcon.Render("user-plus", 16)
+            Add clinic admin
+        </a>
+    </div>
 </div>
 
-@if (TempData["Success"] != null)
+@if (TempData["Success"] is string success)
 {
-    <div class="alert alert-success">
-        @TempData["Success"]
+    <div class="card notice">
+        <span class="stat-icon stat-icon--green">@DashIcon.Render("check", 20)</span>
+        <div>
+            <div class="row-title">@success</div>
+        </div>
     </div>
 }
 
-@if (TempData["Error"] != null)
+@if ((TempData["Error"] ?? ViewBag.Error) is string failure)
 {
-    <div class="alert alert-danger">
-        @TempData["Error"]
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div>
+            <div class="row-title">@failure</div>
+        </div>
     </div>
 }
 
-@if (ViewBag.Error != null)
-{
-    <div class="alert alert-danger">
-        @ViewBag.Error
-    </div>
-}
-
-<div class="table-responsive">
-    <table class="table table-bordered table-hover align-middle">
-        <thead>
-            <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Phone</th>
-                <th>Clinic</th>
-                <th>Status</th>
-                <th style="width: 230px;">Actions</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            @if (Model.Any())
-            {
+<section class="panel">
+    @if (Model == null || Model.Count == 0)
+    {
+        <div class="empty-state">
+            @DashIcon.Render("shield", 22)
+            <span>No clinic admins yet. Add one and link them to a clinic.</span>
+        </div>
+    }
+    else
+    {
+        <table class="dash-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Clinic</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
                 @foreach (var admin in Model)
                 {
-                    <tr>
-                        <td>@admin.FullName</td>
+                    var statusConfirm = admin.IsActive
+                        ? "Deactivate this clinic admin?"
+                        : "Activate this clinic admin?";
+
+                    <tr data-searchable="@admin.FullName @admin.Email @admin.ClinicName">
+                        <td class="cell-strong">@admin.FullName</td>
                         <td>@admin.Email</td>
-                        <td>@admin.PhoneNumber</td>
-                        <td>@admin.ClinicName</td>
-
+                        <td>@(string.IsNullOrWhiteSpace(admin.PhoneNumber) ? "-" : admin.PhoneNumber)</td>
+                        <td>@(string.IsNullOrWhiteSpace(admin.ClinicName) ? "-" : admin.ClinicName)</td>
                         <td>
-                            @if (admin.IsActive)
-                            {
-                                <span class="badge bg-success">Active</span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-secondary">Inactive</span>
-                            }
+                            <span class="badge badge--@(admin.IsActive ? "active" : "muted")">
+                                @(admin.IsActive ? "Active" : "Inactive")
+                            </span>
                         </td>
-
                         <td>
-                            <a asp-action="Details"
-                               asp-route-id="@admin.UserId"
-                               class="btn btn-sm btn-info">
-                                Details
-                            </a>
-
-                            <a asp-action="Edit"
-                               asp-route-id="@admin.UserId"
-                               class="btn btn-sm btn-warning">
-                                Edit
-                            </a>
-
-                            <form asp-area="SuperAdmin"
-                                  asp-controller="ClinicAdmins"
-                                  asp-action="ToggleStatus"
-                                  method="post"
-                                  class="d-inline">
-
-                                @Html.AntiForgeryToken()
-
-                                <input type="hidden"
-                                       name="id"
-                                       value="@admin.UserId" />
-
-                                @if (admin.IsActive)
-                                {
-                                    <input type="hidden"
-                                           name="isActive"
-                                           value="false" />
-
-                                    <button type="submit"
-                                            class="btn btn-sm btn-danger"
-                                            onclick="return confirm('Deactivate this clinic admin?')">
-                                        Deactivate
+                            <div class="row-actions">
+                                <a class="btn-ghost btn-xs" asp-action="Details" asp-route-id="@admin.UserId">
+                                    @DashIcon.Render("file-text", 13)
+                                    Details
+                                </a>
+                                <a class="btn-ghost btn-xs" asp-action="Edit" asp-route-id="@admin.UserId">
+                                    @DashIcon.Render("settings", 13)
+                                    Edit
+                                </a>
+                                <form asp-action="ToggleStatus" method="post" class="m-0"
+                                      onsubmit="return confirm('@statusConfirm');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@admin.UserId" />
+                                    <input type="hidden" name="isActive" value="@(admin.IsActive ? "false" : "true")" />
+                                    <button type="submit" class="btn-ghost btn-xs">
+                                        @DashIcon.Render(admin.IsActive ? "x" : "check", 13)
+                                        @(admin.IsActive ? "Deactivate" : "Activate")
                                     </button>
-                                }
-                                else
-                                {
-                                    <input type="hidden"
-                                           name="isActive"
-                                           value="true" />
-
-                                    <button type="submit"
-                                            class="btn btn-sm btn-success"
-                                            onclick="return confirm('Activate this clinic admin?')">
-                                        Activate
-                                    </button>
-                                }
-                            </form>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 }
-            }
-            else
-            {
-                <tr>
-                    <td colspan="6" class="text-center">
-                        No clinic admins found.
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
-</div>
+            </tbody>
+        </table>
+    }
+</section>

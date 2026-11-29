@@ -1,7 +1,182 @@
-﻿@{
-    ViewData["Title"] = "Super Admin Dashboard";
+@model SuperAdminDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["PageTitle"] = "Super Admin Dashboard";
+    ViewData["PageIcon"] = "crown";
+    ViewData["DisplayName"] = Model.DisplayName;
+    ViewData["RoleLabel"] = Model.RoleLabel;
 }
 
-<h1>Super Admin Dashboard</h1>
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Platform Overview</h1>
+        <p class="page-sub">Manage clinics, users, and system operations</p>
+    </div>
 
-<p>Welcome, @User.Identity?.Name</p>
+    <div class="page-head-right">
+        <form method="get" asp-area="SuperAdmin" asp-controller="Dashboard" asp-action="Index" class="range-picker">
+            @DashIcon.Render("calendar", 15)
+            <select name="days" class="range-select" onchange="this.form.submit()" aria-label="Dashboard range">
+                <option value="30" selected="@(Model.Days == 30)">Last 30 days</option>
+                <option value="90" selected="@(Model.Days == 90)">Last 90 days</option>
+                <option value="365" selected="@(Model.Days == 365)">Last 12 months</option>
+            </select>
+        </form>
+    </div>
+</div>
+
+<div class="stat-grid">
+    @foreach (var stat in Model.Stats)
+    {
+        var tag = string.IsNullOrWhiteSpace(stat.LinkUrl) ? "div" : "a";
+        var href = string.IsNullOrWhiteSpace(stat.LinkUrl) ? "" : $" href=\"{stat.LinkUrl}\"";
+        var css = string.IsNullOrWhiteSpace(stat.LinkUrl) ? "stat-card" : "stat-card stat-card--link";
+
+        @:<@tag class="@css"@Html.Raw(href)>
+            <span class="stat-icon stat-icon--@stat.Tone">
+                @DashIcon.Render(stat.Icon, 20)
+            </span>
+            <div>
+                <div class="stat-label">@stat.Label</div>
+                <div class="stat-value">@stat.Value</div>
+                @if (!string.IsNullOrWhiteSpace(stat.DeltaText))
+                {
+                    <div class="stat-delta @(stat.DeltaUp ? "stat-delta--up" : "stat-delta--flat")">
+                        @DashIcon.Render("arrow-up", 12)
+                        @stat.DeltaText
+                    </div>
+                }
+            </div>
+            @if (!string.IsNullOrWhiteSpace(stat.LinkUrl))
+            {
+                <span class="stat-link-hint">@DashIcon.Render("arrow-right", 14)</span>
+            }
+        @:</@tag>
+    }
+</div>
+
+<div class="panel-grid panel-grid--2">
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title">Appointments Trend</h2>
+            <span class="panel-link">@Model.RangeLabel</span>
+        </div>
+
+        @if (Model.HasTrend)
+        {
+            <div class="chart-wrap">
+                @DashboardChart.LineChart(Model.Trend)
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                @DashIcon.Render("bar-chart", 22)
+                <span>No appointments booked in this range yet.</span>
+            </div>
+        }
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title">Appointments by Status</h2>
+        </div>
+
+        @if (Model.HasStatus)
+        {
+            <div class="donut-box">
+                @DashboardChart.Donut(Model.StatusBreakdown, Model.StatusTotal)
+                <div class="legend">
+                    @foreach (var slice in Model.StatusBreakdown)
+                    {
+                        <div class="legend-row">
+                            <span class="legend-dot" style="background:@slice.Color"></span>
+                            <span>@slice.Label</span>
+                            <span class="legend-value">@slice.Percent.ToString("0.#")%</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                @DashIcon.Render("activity", 22)
+                <span>No appointments recorded yet.</span>
+            </div>
+        }
+    </section>
+</div>
+
+<div class="panel-grid panel-grid--2 panel-grid--spaced">
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title">Recent Clinics</h2>
+            <a class="panel-link" asp-area="SuperAdmin" asp-controller="Clinics" asp-action="Index">
+                View All
+                @DashIcon.Render("arrow-right", 13)
+            </a>
+        </div>
+
+        @if (Model.RecentClinics.Count > 0)
+        {
+            <table class="dash-table">
+                <thead>
+                    <tr>
+                        <th>Clinic</th>
+                        <th>Location</th>
+                        <th>Doctors</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var clinic in Model.RecentClinics)
+                    {
+                        <tr data-searchable="@clinic.Name @clinic.Location">
+                            <td class="cell-strong">@clinic.Name</td>
+                            <td>@clinic.Location</td>
+                            <td>@clinic.Doctors</td>
+                            <td><span class="badge badge--active">@clinic.Status</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div class="empty-state">
+                @DashIcon.Render("clinic", 22)
+                <span>No clinics have been added yet.</span>
+            </div>
+        }
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title">Recent Activity</h2>
+        </div>
+
+        @if (Model.RecentActivity.Count > 0)
+        {
+            <div class="activity-list">
+                @foreach (var item in Model.RecentActivity)
+                {
+                    <div class="activity-item" data-searchable="@item.Text">
+                        <span class="activity-dot activity-dot--@item.Tone"></span>
+                        <div class="row-main">
+                            <div class="row-title">@item.Text</div>
+                            <div class="row-sub">@item.When</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                @DashIcon.Render("activity", 22)
+                <span>Activity will show up here as clinics and users are added.</span>
+            </div>
+        }
+    </section>
+</div>

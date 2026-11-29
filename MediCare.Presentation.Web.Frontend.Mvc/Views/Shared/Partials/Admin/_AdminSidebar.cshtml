@@ -1,41 +1,67 @@
-﻿
-<div class="sidebar-content">
-    <h4 class="text-white text-center py-3">Clinic Management</h4>
+@using MediCare.Presentation.Web.Frontend.Mvc.Helpers
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var displayName = ViewData["DisplayName"] as string ?? "MediCare User";
+    var roleLabel = ViewData["RoleLabel"] as string ?? "MediCare";
+    var initials = ViewData["Initials"] as string ?? "MC";
 
-    <ul class="nav flex-column">
-        <li class="nav-item">
-            <a class="nav-link text-white"
-               asp-area="Admin"
-               asp-controller="Dashboard"
-               asp-action="Index">
-                Dashboard
+    string Active(string name) =>
+        string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty;
+}
+
+<div class="brand">
+    <span class="brand-logo">@DashIcon.Render("heart-pulse", 20, 2)</span>
+    <span class="brand-text">
+        <span class="brand-title">MediCare</span>
+        <span class="brand-sub">Clinic Management System</span>
+    </span>
+</div>
+
+<nav class="side-nav-wrap">
+    <ul class="side-nav">
+        <li>
+            <a class="@Active("Dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                @DashIcon.Render("home", 18)
+                <span>Dashboard</span>
             </a>
         </li>
-
-        <li class="nav-item">
-            <a class="nav-link text-white"
-               asp-area="Admin"
-               asp-controller="Doctors"
-               asp-action="Index">
-                Manage Doctors
+        <li>
+            <a class="@Active("Appointments")" asp-area="Admin" asp-controller="Appointments" asp-action="Index">
+                @DashIcon.Render("calendar", 18)
+                <span>Appointments</span>
             </a>
         </li>
-
-        <li class="nav-item">
-            <a class="nav-link text-white"
-               asp-area="Admin"
-               asp-controller="Clinic"
-               asp-action="Index">
-                My Clinic
+        <li>
+            <a class="@Active("Slots")" asp-area="Admin" asp-controller="Slots" asp-action="Index">
+                @DashIcon.Render("clock", 18)
+                <span>Slot Availability</span>
             </a>
         </li>
-
-        <li class="nav-item">
-            <span class="nav-link text-white">Patients</span>
+        <li>
+            <a class="@Active("Patients")" asp-area="Admin" asp-controller="Patients" asp-action="Index">
+                @DashIcon.Render("users", 18)
+                <span>Patients</span>
+            </a>
         </li>
-
-        <li class="nav-item">
-            <span class="nav-link text-white">Appointments</span>
+        <li>
+            <a class="@Active("Doctors")" asp-area="Admin" asp-controller="Doctors" asp-action="Index">
+                @DashIcon.Render("stethoscope", 18)
+                <span>Manage Doctors</span>
+            </a>
+        </li>
+        <li>
+            <a class="@Active("Clinic")" asp-area="Admin" asp-controller="Clinic" asp-action="Index">
+                @DashIcon.Render("clinic", 18)
+                <span>My Clinic</span>
+            </a>
         </li>
     </ul>
+</nav>
+
+<div class="side-user">
+    <span class="avatar">@initials</span>
+    <span class="side-user-text">
+        <span class="side-user-name">@displayName</span>
+        <span class="side-user-role">@roleLabel</span>
+    </span>
 </div>

@@ -1,0 +1,231 @@
+@model DoctorRecordFormViewModel
+@{
+    ViewData["Title"] = "Edit medical record";
+    ViewData["PageTitle"] = "Medical Record";
+    ViewData["PageIcon"] = "file-text";
+    ViewData["RoleLabel"] = "Doctor";
+
+    var attachmentTypes = new (int Id, string Label)[]
+    {
+        (1, "Consultation report"),
+        (2, "Prescription"),
+        (3, "Medical test"),
+        (4, "Scan / image"),
+        (5, "Other")
+    };
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Edit Medical Record</h1>
+        <p class="page-sub">Your changes are saved as a new version; the old version stays in the history</p>
+    </div>
+
+    <div class="page-head-right">
+        <a class="btn-ghost" asp-area="Doctor" asp-controller="Appointments" asp-action="Index">
+            @DashIcon.Render("arrow-right", 15)
+            Back to appointments
+        </a>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div>
+            <div class="row-title">@Model.Error</div>
+            <div class="row-sub">Nothing was saved. Check the fields and try again.</div>
+        </div>
+    </div>
+}
+
+
+<form method="post" enctype="multipart/form-data" asp-area="Doctor" asp-controller="Patients" asp-action="Edit" class="record-form">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="RecordId" value="@Model.RecordId" />
+
+    <section class="panel mb-3">
+        <div class="panel-head">
+            <h2 class="panel-title">Visit</h2>
+        </div>
+
+        <div class="form-grid">
+            <div class="field">
+                <label>Patient</label>
+                <input class="input" value="@Model.PatientName" disabled />
+            </div>
+            <div class="field">
+                <label>Visit</label>
+                <input class="input" value="@Model.VisitAt.ToString("MMM d, yyyy hh:mm tt")" disabled />
+            </div>
+        </div>
+    </section>
+
+    <section class="panel mb-3">
+        <div class="panel-head">
+            <h2 class="panel-title">Clinical notes</h2>
+        </div>
+
+        <div class="form-grid">
+            <div class="field">
+                <label for="Symptoms">Symptoms</label>
+                <input class="input" id="Symptoms" name="Symptoms" value="@Model.Symptoms" placeholder="What the patient reported" />
+            </div>
+            <div class="field">
+                <label for="Diagnosis">Diagnosis</label>
+                <input class="input" id="Diagnosis" name="Diagnosis" value="@Model.Diagnosis" placeholder="Required" required />
+            </div>
+            <div class="field field--wide">
+                <label for="TreatmentNotes">Treatment notes</label>
+                <textarea class="input" id="TreatmentNotes" name="TreatmentNotes" rows="3" placeholder="Plan, advice, follow up">@Model.TreatmentNotes</textarea>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel mb-3">
+        <div class="panel-head">
+            <h2 class="panel-title">Prescription</h2>
+            <button type="button" class="btn-ghost btn-ghost--accent" id="addMedication">
+                @DashIcon.Render("plus", 14)
+                Add medication
+            </button>
+        </div>
+
+        @{
+            var rxRows = Model.PrescriptionItems.Count == 0
+                ? new List<PrescriptionRowViewModel> { new() }
+                : Model.PrescriptionItems;
+        }
+
+        <div id="rxRows">
+            @for (var index = 0; index < rxRows.Count; index++)
+            {
+                var item = rxRows[index];
+                <div class="rx-row">
+                    <div class="field">
+                        <label>Medication</label>
+                        <input class="input" name="PrescriptionItems[@index].MedicationName" value="@item.MedicationName" placeholder="Name" />
+                    </div>
+                    <div class="field">
+                        <label>Dosage</label>
+                        <input class="input" name="PrescriptionItems[@index].Dosage" value="@item.Dosage" placeholder="500 mg" />
+                    </div>
+                    <div class="field">
+                        <label>Frequency</label>
+                        <input class="input" name="PrescriptionItems[@index].Frequency" value="@item.Frequency" placeholder="Twice a day" />
+                    </div>
+                    <div class="field">
+                        <label>Duration</label>
+                        <input class="input" name="PrescriptionItems[@index].Duration" value="@item.Duration" placeholder="7 days" />
+                    </div>
+                    <div class="field">
+                        <label>Notes</label>
+                        <input class="input" name="PrescriptionItems[@index].Instructions" value="@item.Instructions" placeholder="After food" />
+                    </div>
+                    <button type="button" class="rx-remove" title="Remove">@DashIcon.Render("x", 15)</button>
+                </div>
+            }
+        </div>
+
+        <div class="field mt-3">
+            <label for="PrescriptionInstructions">General instructions</label>
+            <textarea class="input" id="PrescriptionInstructions" name="PrescriptionInstructions" rows="2" placeholder="Rest, hydration, when to come back">@Model.PrescriptionInstructions</textarea>
+        </div>
+    </section>
+
+    <section class="panel mb-3">
+        <div class="panel-head">
+            <h2 class="panel-title">Reports and files</h2>
+        </div>
+
+        <div class="form-grid">
+            <div class="field">
+                <label for="Files">Files</label>
+                <input class="input" type="file" id="Files" name="Files" multiple
+                       accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.txt" />
+                <span class="field-hint">New files are added to the new version; files from older versions stay attached to them. PDF, image, Word or text. Up to 10 MB each, 10 files.</span>
+            </div>
+            <div class="field">
+                <label for="AttachmentTypeId">File kind</label>
+                <select class="select" id="AttachmentTypeId" name="AttachmentTypeId">
+                    @foreach (var type in attachmentTypes)
+                    {
+                        <option value="@type.Id" selected="@(Model.AttachmentTypeId == type.Id)">@type.Label</option>
+                    }
+                </select>
+                <span class="field-hint">Shown on the patient file next to each file.</span>
+            </div>
+        </div>
+    </section>
+
+    <div class="form-actions">
+        <button type="submit" class="btn-primary">
+            @DashIcon.Render("check", 16)
+            Save new version
+        </button>
+        <a class="btn-ghost" asp-area="Doctor" asp-controller="Appointments" asp-action="Index">Cancel</a>
+    </div>
+</form>
+
+<template id="rxTemplate">
+    <div class="rx-row">
+        <div class="field">
+            <label>Medication</label>
+            <input class="input" name="PrescriptionItems[__index__].MedicationName" placeholder="Name" />
+        </div>
+        <div class="field">
+            <label>Dosage</label>
+            <input class="input" name="PrescriptionItems[__index__].Dosage" placeholder="500 mg" />
+        </div>
+        <div class="field">
+            <label>Frequency</label>
+            <input class="input" name="PrescriptionItems[__index__].Frequency" placeholder="Twice a day" />
+        </div>
+        <div class="field">
+            <label>Duration</label>
+            <input class="input" name="PrescriptionItems[__index__].Duration" placeholder="7 days" />
+        </div>
+        <div class="field">
+            <label>Notes</label>
+            <input class="input" name="PrescriptionItems[__index__].Instructions" placeholder="After food" />
+        </div>
+        <button type="button" class="rx-remove" title="Remove">x</button>
+    </div>
+</template>
+
+@section Scripts {
+    <script>
+        (function () {
+            var rows = document.getElementById('rxRows');
+            var template = document.getElementById('rxTemplate');
+            var addButton = document.getElementById('addMedication');
+
+            if (!rows || !template || !addButton) {
+                return;
+            }
+
+            var nextIndex = @(Model.PrescriptionItems.Count == 0 ? 1 : Model.PrescriptionItems.Count);
+
+            function wire(row) {
+                var remove = row.querySelector('.rx-remove');
+
+                if (remove) {
+                    remove.addEventListener('click', function () { row.remove(); });
+                }
+            }
+
+            addButton.addEventListener('click', function () {
+                var html = template.innerHTML.replace(/__index__/g, nextIndex++);
+                var holder = document.createElement('div');
+                holder.innerHTML = html.trim();
+
+                var row = holder.firstElementChild;
+                wire(row);
+                rows.appendChild(row);
+            });
+
+            Array.prototype.forEach.call(rows.querySelectorAll('.rx-row'), wire);
+        })();
+    </script>
+}

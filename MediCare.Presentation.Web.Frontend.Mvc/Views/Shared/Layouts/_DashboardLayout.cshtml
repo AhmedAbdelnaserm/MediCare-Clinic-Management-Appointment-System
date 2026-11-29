@@ -1,16 +1,41 @@
-﻿@{
+@using MediCare.Presentation.Web.Frontend.Mvc.Helpers
+@{
     var area = ViewContext.RouteData.Values["area"]?.ToString();
 
-    var (navbar, sidebar) = area switch
+    var (sidebar, navbar, theme) = area switch
     {
-        "SuperAdmin" => ("_SuperAdminNavbar.cshtml", "_SuperAdminSidebar.cshtml"),
-        "Admin" => ("_AdminNavbar.cshtml", "_AdminSidebar.cshtml"),
-        "Doctor" => ("_DoctorNavbar.cshtml", "_DoctorSidebar.cshtml"),
-        "Patient" => ("_PatientNavbar.cshtml", "_PatientSidebar.cshtml"),
+        "SuperAdmin" => ("_SuperAdminSidebar.cshtml", "_SuperAdminNavbar.cshtml", "dash--superadmin"),
+        "Admin" => ("_AdminSidebar.cshtml", "_AdminNavbar.cshtml", "dash--admin"),
+        "Doctor" => ("_DoctorSidebar.cshtml", "_DoctorNavbar.cshtml", "dash--doctor"),
+        "Patient" => ("_PatientSidebar.cshtml", "_PatientNavbar.cshtml", "dash--patient"),
         _ => throw new InvalidOperationException("Unknown dashboard area.")
     };
-}
 
+    var displayName = ViewData["DisplayName"] as string;
+
+    if (string.IsNullOrWhiteSpace(displayName))
+    {
+        displayName = User.Identity?.Name ?? "MediCare User";
+    }
+
+    ViewData["DisplayName"] = displayName;
+
+    var roleLabel = ViewData["RoleLabel"] as string ?? "MediCare";
+    var pageTitle = ViewData["PageTitle"] as string ?? "Dashboard";
+    var pageIcon = ViewData["PageIcon"] as string ?? "grid";
+
+    var initials = string.Concat(displayName
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2)
+        .Select(part => char.ToUpperInvariant(part[0])));
+
+    if (string.IsNullOrEmpty(initials))
+    {
+        initials = "MC";
+    }
+
+    ViewData["Initials"] = initials;
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -18,32 +43,49 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - MediCare</title>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" />
     <link rel="stylesheet" href="~/css/dashboard.css" />
 
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body>
-    <div class="dashboard-wrapper">
+<body class="dash @theme">
 
-        <aside class="dashboard-sidebar">
+    <div class="dash-wrapper">
+
+        <aside class="dash-sidebar" id="dashSidebar">
             <partial name="@($"~/Views/Shared/Partials/{area}/{sidebar}")" />
         </aside>
 
-        <div class="dashboard-main">
-            <header>
+        <div class="dash-main">
+
+            <header class="dash-topbar">
+                <button type="button" class="icon-btn sidebar-toggle" data-sidebar-toggle aria-label="Toggle menu">
+                    @DashIcon.Render("menu", 18)
+                </button>
+
+                <span class="title-pill">
+                    @DashIcon.Render(pageIcon, 17)
+                    @pageTitle
+                </span>
+
                 <partial name="@($"~/Views/Shared/Partials/{area}/{navbar}")" />
             </header>
 
-            <main class="dashboard-content">
+            <main class="dash-content">
                 @RenderBody()
             </main>
+
         </div>
 
     </div>
 
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/dashboard.js"></script>
+    <script src="~/js/notifications.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

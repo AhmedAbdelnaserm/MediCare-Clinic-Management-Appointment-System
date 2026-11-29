@@ -1,46 +1,72 @@
-﻿@model MediCare.Presentation.Web.Frontend.Mvc.Areas.SuperAdmin.ViewModels.ClinicAdminFormViewModel
+@using MediCare.Presentation.Web.Frontend.Mvc.Areas.SuperAdmin.ViewModels
+@model ClinicAdminFormViewModel
 
 @{
     ViewData["Title"] = "Edit Clinic Admin";
+    ViewData["PageTitle"] = "Clinic Admins";
+    ViewData["PageIcon"] = "shield";
+    ViewData["RoleLabel"] = "Platform Administrator";
 }
 
-<h2 class="mb-4">Edit Clinic Admin</h2>
-
-<form asp-action="Edit" asp-route-id="@ViewBag.UserId" method="post">
-    @Html.AntiForgeryToken()
-
-    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-
-    <div class="mb-3">
-        <label asp-for="FullName" class="form-label">Full Name</label>
-        <input asp-for="FullName" class="form-control" />
-        <span asp-validation-for="FullName" class="text-danger"></span>
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Edit clinic admin</h1>
+        <p class="page-sub">Update this admin's details and clinic</p>
     </div>
 
-    <div class="mb-3">
-        <label asp-for="Email" class="form-label"></label>
-        <input asp-for="Email" class="form-control" />
-        <span asp-validation-for="Email" class="text-danger"></span>
+    <div class="page-head-right">
+        <a class="btn-ghost" asp-action="Index">
+            @DashIcon.Render("arrow-right", 15)
+            Back to clinic admins
+        </a>
     </div>
+</div>
 
-    <div class="mb-3">
-        <label asp-for="PhoneNumber" class="form-label"></label>
-        <input asp-for="PhoneNumber" class="form-control" />
-        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
-    </div>
+<section class="panel">
+    <form asp-action="Edit" asp-route-id="@ViewBag.UserId" method="post">
+        @Html.AntiForgeryToken()
 
-    <div class="mb-3">
-        <label asp-for="ClinicId" class="form-label">Clinic</label>
-        <select asp-for="ClinicId" class="form-select"
-                asp-items="@(new SelectList(ViewBag.Clinics, "Id", "Name"))">
-            <option value="0">Select Clinic</option>
-        </select>
-        <span asp-validation-for="ClinicId" class="text-danger"></span>
-    </div>
+        <div asp-validation-summary="ModelOnly" class="field-error mb-3"></div>
 
-    <button type="submit" class="btn btn-primary">Save Changes</button>
-    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
-</form>
+        <div class="form-grid">
+            <div class="field">
+                <label asp-for="FullName">Full name</label>
+                <input asp-for="FullName" class="input" placeholder="e.g. Islam Sha3rawy" />
+                <span asp-validation-for="FullName" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Email">Email</label>
+                <input asp-for="Email" class="input" placeholder="name@example.com" />
+                <span asp-validation-for="Email" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="PhoneNumber">Phone</label>
+                <input asp-for="PhoneNumber" class="input" placeholder="+20 1x xxx xxxx" />
+                <span asp-validation-for="PhoneNumber" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="ClinicId">Clinic</label>
+                <select asp-for="ClinicId" class="select"
+                        asp-items="@(new SelectList(ViewBag.Clinics, "Id", "Name"))">
+                    <option value="0">Select clinic</option>
+                </select>
+                <span asp-validation-for="ClinicId" class="field-error"></span>
+            </div>
+
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn-primary">
+                @DashIcon.Render("check", 15)
+                Save changes
+            </button>
+            <a asp-action="Index" class="btn-ghost">Cancel</a>
+        </div>
+    </form>
+</section>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

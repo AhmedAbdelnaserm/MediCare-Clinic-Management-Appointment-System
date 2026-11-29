@@ -5,6 +5,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 
+builder.Services.Configure<MediCare.Presentation.Web.Frontend.Mvc.Services.SmtpSettings>(
+    builder.Configuration.GetSection("Smtp"));
+
 builder.Services
     .AddDbServices(builder.Configuration)
     .AddInfrastructureServices()

@@ -1,0 +1,113 @@
+@model PatientDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["PageTitle"] = "Patient Dashboard";
+    ViewData["PageIcon"] = "user";
+    ViewData["DisplayName"] = Model.DisplayName;
+    ViewData["RoleLabel"] = Model.RoleLabel;
+
+    var firstName = Model.DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? Model.DisplayName;
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Welcome, @firstName 👋</h1>
+        <p class="page-sub">Manage your appointments, medical records, and prescriptions</p>
+    </div>
+
+    <div class="page-head-right">
+        <span class="chip">
+            @DashIcon.Render("calendar", 15)
+            @DateTime.Now.ToString("ddd, MMM d, yyyy")
+        </span>
+    </div>
+</div>
+
+<section class="hero">
+    <div class="hero-copy">
+        <h2 class="hero-title">Book Your Appointment</h2>
+        <p class="hero-sub">Find a doctor, choose a time, and book your visit easily.</p>
+
+        <a class="btn-hero" asp-area="Patient" asp-controller="Doctors" asp-action="Index">
+            @DashIcon.Render("calendar-plus", 16)
+            Find a Doctor
+        </a>
+    </div>
+
+    <span class="hero-art">
+        @DashIcon.Render("heart-pulse", 92, 1.1)
+    </span>
+</section>
+
+<div class="panel-grid panel-grid--2b panel-grid--spaced">
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title">Upcoming Appointment</h2>
+        </div>
+
+        @if (Model.Upcoming != null)
+        {
+            <div class="appt-card">
+                <div class="appt-doctor">
+                    <span class="avatar avatar--lg">@Model.Upcoming.Initials</span>
+                    <div class="row-main">
+                        <div class="row-title">@Model.Upcoming.DoctorName</div>
+                        <div class="row-sub">@Model.Upcoming.Specialty</div>
+                    </div>
+                    <span class="badge badge--@Model.Upcoming.StatusTone">@Model.Upcoming.StatusLabel</span>
+                </div>
+
+                <div class="appt-meta">
+                    <span>@DashIcon.Render("calendar", 14) @Model.Upcoming.DateText</span>
+                    <span>@DashIcon.Render("clock", 14) @Model.Upcoming.TimeText</span>
+                    <span>@DashIcon.Render("map-pin", 14) @Model.Upcoming.ClinicName</span>
+                </div>
+
+                <div class="appt-actions">
+                    <a class="btn-ghost"
+                       asp-area="Patient" asp-controller="Appointments" asp-action="Details"
+                       asp-route-id="@Model.Upcoming.AppointmentId">View Details</a>
+                    <a class="btn-ghost btn-ghost--accent"
+                       asp-area="Patient" asp-controller="Appointments" asp-action="Reschedule"
+                       asp-route-id="@Model.Upcoming.AppointmentId">Reschedule</a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                @DashIcon.Render("calendar", 22)
+                <span>You have no upcoming appointment.</span>
+            </div>
+        }
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title">My Health</h2>
+        </div>
+
+        <div class="health-list">
+            <a class="health-row" asp-area="Patient" asp-controller="Records" asp-action="Index">
+                <span class="quick-icon stat-icon--blue">@DashIcon.Render("file-text", 16)</span>
+                <span class="health-label">Medical Records</span>
+                <span class="health-count">@Model.MedicalRecordsCount</span>
+                @DashIcon.Render("chevron-right", 15)
+            </a>
+
+            <a class="health-row" asp-area="Patient" asp-controller="Records" asp-action="Index">
+                <span class="quick-icon stat-icon--orange">@DashIcon.Render("pill", 16)</span>
+                <span class="health-label">Prescriptions</span>
+                <span class="health-count">@Model.PrescriptionsCount</span>
+                @DashIcon.Render("chevron-right", 15)
+            </a>
+
+            <a class="health-row" asp-area="Patient" asp-controller="Appointments" asp-action="Index" asp-route-scope="past">
+                <span class="quick-icon stat-icon--green">@DashIcon.Render("clock", 16)</span>
+                <span class="health-label">Visits History</span>
+                <span class="health-count">@Model.VisitsCount</span>
+                @DashIcon.Render("chevron-right", 15)
+            </a>
+        </div>
+    </section>
+</div>

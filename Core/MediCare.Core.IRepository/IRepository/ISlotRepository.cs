@@ -6,4 +6,6 @@ namespace MediCare.Core.IRepository.IRepository;
 public interface ISlotRepository : IBaseRepository<Slot>
 {
     Task<List<Slot>> GetByClinicDoctorId(int clinicDoctorId, DateTime fromDate);
+
+    Task<List<Slot>> GetAvailableByClinicId(int clinicId, DateTime fromUtc, string includeProperties = "");
 }

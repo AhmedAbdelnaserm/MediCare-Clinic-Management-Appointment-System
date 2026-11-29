@@ -1,0 +1,134 @@
+@model PatientBookViewModel
+@{
+    ViewData["Title"] = "Book an Appointment";
+    ViewData["PageTitle"] = "Book an Appointment";
+    ViewData["PageIcon"] = "calendar-plus";
+    ViewData["RoleLabel"] = "Patient";
+
+    var parts = (Model.DoctorName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var initials = parts.Length == 0 ? "MC" : string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Book an Appointment</h1>
+        <p class="page-sub">Pick a day and a free slot that suits you</p>
+    </div>
+
+    <div class="page-head-right">
+        <a class="btn-ghost" asp-area="Patient" asp-controller="Doctors" asp-action="Details" asp-route-id="@Model.DoctorId">
+            @DashIcon.Render("arrow-right", 15)
+            Back to doctor
+        </a>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div>
+            <div class="row-title">@Model.Error</div>
+            <div class="row-sub">Nothing was booked.</div>
+        </div>
+    </div>
+}
+
+<section class="panel mb-3">
+    <div class="profile-head">
+        <span class="avatar avatar--lg">@initials</span>
+        <div>
+            <div class="row-title">@Model.DoctorName</div>
+            <div class="cell-muted">
+                @Model.SpecializationName
+                @if (Model.ConsultationFee > 0)
+                {
+                    <span> · @Model.ConsultationFee.ToString("0.##") EGP / visit</span>
+                }
+            </div>
+        </div>
+    </div>
+
+    <form method="get" asp-area="Patient" asp-controller="Appointments" asp-action="Book">
+        <input type="hidden" name="doctorId" value="@Model.DoctorId" />
+
+        <div class="form-grid">
+            @if (Model.Clinics.Count > 1)
+            {
+                <div class="field">
+                    <label for="clinicId">Clinic</label>
+                    <select class="select" id="clinicId" name="clinicId">
+                        <option value="">Any clinic</option>
+                        @foreach (var clinic in Model.Clinics)
+                        {
+                            <option value="@clinic.Id" selected="@(Model.ClinicId == clinic.Id)">@clinic.Name</option>
+                        }
+                    </select>
+                </div>
+            }
+            else if (Model.Clinics.Count == 1)
+            {
+                <div class="field">
+                    <label>Clinic</label>
+                    <input class="input" type="text" value="@Model.Clinics[0].Name" disabled />
+                </div>
+            }
+
+            <div class="field">
+                <label for="date">Date</label>
+                <input class="input" type="date" id="date" name="date"
+                       value="@Model.Date.ToString("yyyy-MM-dd")"
+                       min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn-ghost">@DashIcon.Render("search", 15) Show free slots</button>
+        </div>
+    </form>
+</section>
+
+<form method="post" asp-area="Patient" asp-controller="Appointments" asp-action="Book">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="doctorId" value="@Model.DoctorId" />
+    <input type="hidden" name="clinicId" value="@Model.ClinicId" />
+    <input type="hidden" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" />
+
+    <section class="panel mb-3">
+        <div class="panel-head">
+            <h2 class="panel-title">Free slot</h2>
+            <span class="panel-link">@Model.Slots.Count free slot(s) on @Model.Date.ToString("ddd d MMM yyyy")</span>
+        </div>
+
+        @if (Model.Slots.Count == 0)
+        {
+            <div class="empty-state">
+                @DashIcon.Render("calendar", 22)
+                <span>No free slots on this day. Try another date.</span>
+            </div>
+        }
+        else
+        {
+            <div class="slot-grid">
+                @foreach (var slot in Model.Slots)
+                {
+                    <label class="slot-option">
+                        <input type="radio" name="slotId" value="@slot.SlotId" checked="@(Model.SlotId == slot.SlotId)" />
+                        <span>
+                            <span class="slot-option-time">@slot.StartAt.ToString("hh:mm tt")</span>
+                            <span class="slot-option-doctor">@slot.ClinicName</span>
+                        </span>
+                    </label>
+                }
+            </div>
+        }
+    </section>
+
+    <div class="form-actions">
+        <button type="submit" class="btn-primary" disabled="@(Model.Slots.Count == 0)">
+            @DashIcon.Render("check", 16)
+            Book this slot
+        </button>
+        <a class="btn-ghost" asp-area="Patient" asp-controller="Doctors" asp-action="Details" asp-route-id="@Model.DoctorId">Cancel</a>
+    </div>
+</form>

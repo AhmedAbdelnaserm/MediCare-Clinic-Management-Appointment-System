@@ -1,12 +1,61 @@
-﻿
-<div class="sidebar-content">
-    <h4 class="text-white text-center py-3">Patient Portal</h4>
-    <ul class="nav flex-column">
-        <li class="nav-item">
-            <a class="nav-link text-white" asp-area="Patient" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+@using MediCare.Presentation.Web.Frontend.Mvc.Helpers
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var displayName = ViewData["DisplayName"] as string ?? "MediCare User";
+    var roleLabel = ViewData["RoleLabel"] as string ?? "MediCare";
+    var initials = ViewData["Initials"] as string ?? "MC";
+
+    string Active(string name) =>
+        string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty;
+}
+
+<div class="brand">
+    <span class="brand-logo">@DashIcon.Render("heart-pulse", 20, 2)</span>
+    <span class="brand-text">
+        <span class="brand-title">MediCare</span>
+        <span class="brand-sub">Clinic Management System</span>
+    </span>
+</div>
+
+<nav class="side-nav-wrap">
+    <ul class="side-nav">
+        <li>
+            <a class="@Active("Doctors")" asp-area="Patient" asp-controller="Doctors" asp-action="Index">
+                @DashIcon.Render("stethoscope", 18)
+                <span>Find a Doctor</span>
+            </a>
         </li>
-        <li class="nav-item"><span class="nav-link text-white">My Appointments</span></li>
-        <li class="nav-item"><span class="nav-link text-white">Medical Records</span></li>
-        <li class="nav-item"><span class="nav-link text-white">My Profile</span></li>
+        <li>
+            <a class="@Active("Clinics")" asp-area="Patient" asp-controller="Clinics" asp-action="Index">
+                @DashIcon.Render("clinic", 18)
+                <span>Clinics</span>
+            </a>
+        </li>
+        <li>
+            <a class="@Active("Appointments")" asp-area="Patient" asp-controller="Appointments" asp-action="Index">
+                @DashIcon.Render("calendar", 18)
+                <span>My Appointments</span>
+            </a>
+        </li>
+        <li>
+            <a class="@Active("Records")" asp-area="Patient" asp-controller="Records" asp-action="Index">
+                @DashIcon.Render("file-text", 18)
+                <span>Medical Records</span>
+            </a>
+        </li>
+        <li>
+            <a class="@Active("Profile")" asp-area="Patient" asp-controller="Profile" asp-action="Index">
+                @DashIcon.Render("user", 18)
+                <span>My Profile</span>
+            </a>
+        </li>
     </ul>
+</nav>
+
+<div class="side-user">
+    <span class="avatar">@initials</span>
+    <span class="side-user-text">
+        <span class="side-user-name">@displayName</span>
+        <span class="side-user-role">@roleLabel</span>
+    </span>
 </div>

@@ -1,0 +1,81 @@
+@model SuperAdminDoctorsIndexViewModel
+@{
+    ViewData["Title"] = "Doctors";
+    ViewData["PageTitle"] = "Doctors";
+    ViewData["PageIcon"] = "stethoscope";
+    ViewData["RoleLabel"] = "Platform Administrator";
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Doctors</h1>
+        <p class="page-sub">Every doctor registered on the platform</p>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div><div class="row-title">@Model.Error</div></div>
+    </div>
+}
+
+<div class="toolbar">
+    <form class="filter-bar" method="get" asp-area="SuperAdmin" asp-controller="Doctors" asp-action="Index">
+        <div class="field">
+            <label for="term">Search</label>
+            <input class="input" id="term" name="term" value="@Model.Term" placeholder="Name, specialization, clinic or email" />
+        </div>
+        <button type="submit" class="btn-ghost">@DashIcon.Render("search", 15) Search</button>
+        <span class="field-hint" style="align-self:end">@Model.Doctors.Count result(s)@(string.IsNullOrWhiteSpace(Model.Term) ? string.Empty : $" matching \"{Model.Term}\"")</span>
+    </form>
+</div>
+
+<section class="panel">
+    @if (Model.Doctors.Count == 0)
+    {
+        <div class="empty-state">
+            @DashIcon.Render("stethoscope", 22)
+            <span>@(string.IsNullOrWhiteSpace(Model.Term) ? "No doctors registered yet." : "No doctor matches this search.")</span>
+        </div>
+    }
+    else
+    {
+        <table class="dash-table">
+            <thead>
+                <tr>
+                    <th>Doctor</th>
+                    <th>Specialization</th>
+                    <th>Clinics</th>
+                    <th>Appointments</th>
+                    <th>Records</th>
+                    <th>Joined</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var doctor in Model.Doctors)
+                {
+                    <tr data-searchable="@doctor.Name @doctor.SpecializationName @string.Join(" ", doctor.ClinicNames) @doctor.Email">
+                        <td>
+                            <div class="cell-strong">@doctor.Name</div>
+                            <div class="cell-muted">@doctor.Email</div>
+                        </td>
+                        <td>@doctor.SpecializationName</td>
+                        <td>@(doctor.ClinicNames.Count > 0 ? string.Join(", ", doctor.ClinicNames) : "-")</td>
+                        <td>@doctor.AppointmentCount</td>
+                        <td>@doctor.RecordCount</td>
+                        <td class="cell-muted">@doctor.JoinedAt.ToString("d MMM yyyy")</td>
+                        <td>
+                            <a class="btn-ghost btn-xs" asp-area="SuperAdmin" asp-controller="Doctors"
+                               asp-action="Details" asp-route-id="@doctor.DoctorId">
+                                @DashIcon.Render("info", 13) Details
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>

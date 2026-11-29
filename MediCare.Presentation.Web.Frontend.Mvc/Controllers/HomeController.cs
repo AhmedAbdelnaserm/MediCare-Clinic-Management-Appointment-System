@@ -11,6 +11,12 @@ namespace MediCare.Presentation.Web.Frontend.Mvc.Controllers
             return View();
         }
 
+        // Temporary landing: the same welcome page serves as About for now.
+        public IActionResult About()
+        {
+            return View("Index");
+        }
+
         public IActionResult Privacy()
         {
             return View();

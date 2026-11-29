@@ -1,7 +1,8 @@
-﻿
+
 using MediCare.Common.Enum;
 using MediCare.Core.Entity.Entity;
 using MediCare.Infrastructure.Repository.Context;
+using MediCare.Presentation.Web.Frontend.Mvc.Services;
 using MediCare.Presentation.Web.Frontend.Mvc.ViewModels.Account;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -16,15 +17,18 @@ public class AccountController : Controller
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly ApplicationDbContext _context;
+    private readonly IEmailVerificationService _emailVerification;
 
     public AccountController(
         SignInManager<ApplicationUser> signInManager,
         UserManager<ApplicationUser> userManager,
-        ApplicationDbContext context)
+        ApplicationDbContext context,
+        IEmailVerificationService emailVerification)
     {
         _signInManager = signInManager;
         _userManager = userManager;
         _context = context;
+        _emailVerification = emailVerification;
     }
 
     // =========================
@@ -83,24 +87,30 @@ public class AccountController : Controller
             return View(model);
         }
 
-        var patient = new Patient
+        // A walk-in record with the same phone becomes this account's profile,
+        // so the patient's history follows them; otherwise a fresh profile.
+        // The link only turns active once the email code is verified.
+        if (FindMatchingWalkIn(user.PhoneNumber) == null)
         {
-            UserId = user.Id,
-            CreationTime = DateTime.UtcNow,
-            LastModificationTime = DateTime.UtcNow
-        };
-
-        _context.Patients.Add(patient);
+            _context.Patients.Add(new Patient
+            {
+                UserId = user.Id,
+                CreationTime = DateTime.UtcNow,
+                LastModificationTime = DateTime.UtcNow
+            });
+        }
 
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
 
-        await _signInManager.SignInAsync(user, isPersistent: false);
+        var send = await _emailVerification.SendCodeAsync(
+            user.Email,
+            EmailVerificationService.PurposeRegistration);
 
-        return RedirectToAction(
-            "Index",
-            "Dashboard",
-            new { area = "Patient" });
+        if (!send.Success)
+            TempData["VerifyError"] = send.Error;
+
+        return RedirectToAction(nameof(VerifyEmail), new { email = user.Email });
     }
 
     // =========================
@@ -208,12 +218,14 @@ public class AccountController : Controller
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
 
-        await _signInManager.SignInAsync(user, isPersistent: false);
+        var send = await _emailVerification.SendCodeAsync(
+            user.Email,
+            EmailVerificationService.PurposeRegistration);
 
-        return RedirectToAction(
-            "Index",
-            "Dashboard",
-            new { area = "Doctor" });
+        if (!send.Success)
+            TempData["VerifyError"] = send.Error;
+
+        return RedirectToAction(nameof(VerifyEmail), new { email = user.Email });
     }
 
     // =========================
@@ -249,6 +261,26 @@ public class AccountController : Controller
 
         if (result.Succeeded)
         {
+            var loggedInUser = await _userManager.FindByEmailAsync(model.Email);
+
+            if (loggedInUser != null && !loggedInUser.EmailConfirmed)
+            {
+                // The password is right but the email was never confirmed:
+                // sign back out and send a fresh code when the cooldown allows.
+                await _signInManager.SignOutAsync();
+
+                await _emailVerification.SendCodeAsync(
+                    loggedInUser.Email,
+                    EmailVerificationService.PurposeRegistration);
+
+                TempData["VerifyInfo"] =
+                    "Confirm your email first. We sent you a verification code.";
+
+                return RedirectToAction(
+                    nameof(VerifyEmail),
+                    new { email = loggedInUser.Email });
+            }
+
             if (!string.IsNullOrWhiteSpace(model.ReturnUrl) &&
                 Url.IsLocalUrl(model.ReturnUrl))
             {
@@ -273,6 +305,163 @@ public class AccountController : Controller
 
         return View(model);
     }
+
+    // =========================
+    // Email verification (OTP)
+    // =========================
+
+    [AllowAnonymous]
+    [HttpGet]
+    public async Task<IActionResult> VerifyEmail(string? email = null)
+    {
+        if (User.Identity?.IsAuthenticated == true)
+            return RedirectToRoleDashboard();
+
+        if (string.IsNullOrWhiteSpace(email))
+            return RedirectToAction(nameof(RegisterPatient));
+
+        var model = new VerifyEmailViewModel
+        {
+            Email = email.Trim(),
+            ResendCooldownSeconds =
+                await _emailVerification.GetResendCooldownSecondsAsync(
+                    email,
+                    EmailVerificationService.PurposeRegistration),
+            Info = TempData["VerifyInfo"] as string,
+            Error = TempData["VerifyError"] as string
+        };
+
+        return View(model);
+    }
+
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> VerifyEmail(VerifyEmailViewModel model)
+    {
+        if (string.IsNullOrWhiteSpace(model.Email))
+            return RedirectToAction(nameof(RegisterPatient));
+
+        model.ResendCooldownSeconds =
+            await _emailVerification.GetResendCooldownSecondsAsync(
+                model.Email,
+                EmailVerificationService.PurposeRegistration);
+
+        var check = await _emailVerification.VerifyCodeAsync(
+            model.Email,
+            EmailVerificationService.PurposeRegistration,
+            model.Code);
+
+        if (!check.Success)
+        {
+            model.Error = check.Error;
+            model.Code = string.Empty;
+
+            return View(model);
+        }
+
+        var user = await _userManager.FindByEmailAsync(model.Email);
+
+        if (user == null)
+        {
+            model.Error = "This account was not found. Please register again.";
+
+            return View(model);
+        }
+
+        if (!user.EmailConfirmed)
+        {
+            user.EmailConfirmed = true;
+            await _userManager.UpdateAsync(user);
+        }
+
+        // The email is now proven, so the account may claim the walk-in
+        // record that carries its phone number (first verified account wins).
+        var linked = await LinkWalkInRecordAsync(user);
+
+        await _signInManager.SignInAsync(user, isPersistent: false);
+
+        if (linked)
+            TempData["ClinicNotice"] =
+                "Your email is confirmed, and your previous clinic visits were linked to your account.";
+
+        return RedirectToRoleDashboard();
+    }
+
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResendVerificationCode(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            return RedirectToAction(nameof(RegisterPatient));
+
+        var send = await _emailVerification.SendCodeAsync(
+            email,
+            EmailVerificationService.PurposeRegistration);
+
+        if (send.Success)
+            TempData["VerifyInfo"] = "A new code was sent to your email.";
+        else
+            TempData["VerifyError"] = send.Error;
+
+        return RedirectToAction(nameof(VerifyEmail), new { email });
+    }
+
+    /// <summary>Finds a walk-in patient row (no account yet) whose phone matches,
+    /// comparing digits only so spacing and formats do not matter.</summary>
+    private Patient? FindMatchingWalkIn(string? phoneNumber)
+    {
+        var digits = OnlyDigits(phoneNumber);
+
+        if (digits.Length < 6)
+            return null;
+
+        return _context.Patients
+            .AsEnumerable()
+            .Where(patient => patient.UserId == null)
+            .FirstOrDefault(patient => OnlyDigits(patient.PhoneNumber) == digits);
+    }
+
+    /// <summary>Claims the matching walk-in row for a freshly verified account.
+    /// Returns true when an existing record was linked.</summary>
+    private async Task<bool> LinkWalkInRecordAsync(ApplicationUser user)
+    {
+        var walkIn = FindMatchingWalkIn(user.PhoneNumber);
+
+        if (walkIn != null)
+        {
+            walkIn.UserId = user.Id;
+            walkIn.LastModificationTime = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+        // No walk-in matched: make sure the account still has a profile row,
+        // in case it was held back for a link that never happened.
+        var hasProfile = await _context.Patients
+            .AnyAsync(patient => patient.UserId == user.Id);
+
+        if (!hasProfile && (await _userManager.GetRolesAsync(user))
+                .Contains(UserRolesEnum.Patient.ToString()))
+        {
+            _context.Patients.Add(new Patient
+            {
+                UserId = user.Id,
+                CreationTime = DateTime.UtcNow,
+                LastModificationTime = DateTime.UtcNow
+            });
+
+            await _context.SaveChangesAsync();
+        }
+
+        return false;
+    }
+
+    private static string OnlyDigits(string? value)
+        => new string((value ?? string.Empty).Where(char.IsDigit).ToArray());
 
     // =========================
     // Logout

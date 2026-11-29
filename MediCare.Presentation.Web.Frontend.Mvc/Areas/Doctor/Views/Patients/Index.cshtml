@@ -1,0 +1,116 @@
+@model DoctorPatientsViewModel
+@{
+    ViewData["Title"] = "My Patients";
+    ViewData["PageTitle"] = "My Patients";
+    ViewData["PageIcon"] = "users";
+    ViewData["RoleLabel"] = "Doctor";
+
+    string Initials(string name)
+    {
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).ToList();
+
+        return parts.Count == 0 ? "MC" : string.Concat(parts.Select(part => char.ToUpperInvariant(part[0])));
+    }
+
+    string Age(DateOnly? dateOfBirth)
+    {
+        if (dateOfBirth == null)
+            return "-";
+
+        var today = DateTime.Today;
+        var birth = dateOfBirth.Value.ToDateTime(TimeOnly.MinValue);
+        var age = today.Year - birth.Year;
+
+        if (birth.Date > today.AddYears(-age))
+            age--;
+
+        return $"{age} yrs";
+    }
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">My Patients</h1>
+        <p class="page-sub">Everyone who booked with you, with their file one click away</p>
+    </div>
+</div>
+
+<div class="toolbar">
+    <form class="filter-bar" method="get" asp-area="Doctor" asp-controller="Patients" asp-action="Index">
+        <div class="field">
+            <label for="term">Search by patient name</label>
+            <input class="input" id="term" name="term" value="@Model.Term" placeholder="e.g. Sara" />
+        </div>
+        <button type="submit" class="btn-primary">
+            @DashIcon.Render("search", 15)
+            Search
+        </button>
+        @if (!string.IsNullOrWhiteSpace(Model.Term))
+        {
+            <a class="btn-ghost" asp-area="Doctor" asp-controller="Patients" asp-action="Index">Clear</a>
+        }
+    </form>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div>
+            <div class="row-title">@Model.Error</div>
+            <div class="row-sub">This screen needs a doctor profile linked to your account.</div>
+        </div>
+    </div>
+}
+
+<section class="panel">
+    @if (Model.Patients.Count > 0)
+    {
+        <table class="dash-table">
+            <thead>
+                <tr>
+                    <th>Patient</th>
+                    <th>Gender</th>
+                    <th>Age</th>
+                    <th>Visits</th>
+                    <th>Last visit</th>
+                    <th>Next visit</th>
+                    <th>Records</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var patient in Model.Patients)
+                {
+                    <tr data-searchable="@patient.PatientName">
+                        <td>
+                            <span class="cell-strong d-inline-flex align-items-center gap-2">
+                                <span class="avatar avatar--sm">@Initials(patient.PatientName)</span>
+                                @patient.PatientName
+                            </span>
+                        </td>
+                        <td>@(string.IsNullOrWhiteSpace(patient.Gender) ? "-" : patient.Gender)</td>
+                        <td>@Age(patient.DateOfBirth)</td>
+                        <td>@patient.AppointmentsCount</td>
+                        <td>@(patient.LastVisitAt?.ToString("MMM d, yyyy") ?? "-")</td>
+                        <td>@(patient.NextVisitAt?.ToString("MMM d, yyyy hh:mm tt") ?? "-")</td>
+                        <td>@patient.RecordsCount</td>
+                        <td>
+                            <a class="panel-link" asp-area="Doctor" asp-controller="Patients" asp-action="Details" asp-route-id="@patient.PatientId">
+                                Open file
+                                @DashIcon.Render("chevron-right", 13)
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <div class="empty-state">
+            @DashIcon.Render("users", 22)
+            <span>No patients yet. Patients appear here once they book an appointment with you.</span>
+        </div>
+    }
+</section>

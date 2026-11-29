@@ -1,117 +1,99 @@
-﻿@model List<MediCare.Application.BackEnd.Dto.ClinicDto.ClinicDto>
+@model List<MediCare.Application.BackEnd.Dto.ClinicDto.ClinicDto>
 
 @{
     ViewData["Title"] = "Clinics";
+    ViewData["PageTitle"] = "Clinics";
+    ViewData["PageIcon"] = "clinic";
+    ViewData["RoleLabel"] = "Platform Administrator";
 }
 
-<div class="container-fluid py-4">
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Clinics</h1>
+        <p class="page-sub">Every clinic registered on the platform</p>
+    </div>
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h2 class="mb-1">Clinics</h2>
-            <p class="text-muted mb-0">Manage all registered clinics.</p>
-        </div>
-
-        <a asp-area="SuperAdmin"
-           asp-controller="Clinics"
-           asp-action="Create"
-           class="btn btn-primary">
-            <i class="bi bi-plus-lg me-1"></i>
+    <div class="page-head-right">
+        <a class="btn-primary" asp-area="SuperAdmin" asp-controller="Clinics" asp-action="Create">
+            @DashIcon.Render("plus", 16)
             Add Clinic
         </a>
     </div>
+</div>
 
-    @if (TempData["Success"] != null)
-    {
-        <div class="alert alert-success alert-dismissible fade show">
-            @TempData["Success"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    }
-
-    @if (TempData["Error"] != null || ViewBag.Error != null)
-    {
-        <div class="alert alert-danger">
-            @(TempData["Error"] ?? ViewBag.Error)
-        </div>
-    }
-
-    <div class="card border-0 shadow-sm">
-        <div class="card-body">
-
-            <div class="table-responsive">
-                <table class="table table-hover align-middle">
-                    <thead class="table-light">
-                        <tr>
-                            <th>#</th>
-                            <th>Clinic Name</th>
-                            <th>Address</th>
-                            <th>Phone</th>
-                            <th>Area</th>
-                            <th class="text-center">Actions</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        @if (Model != null && Model.Any())
-                        {
-                            @foreach (var clinic in Model)
-                            {
-                                <tr>
-                                    <td>@clinic.ClinicId</td>
-                                    <td class="fw-semibold">@clinic.EnName</td>
-                                    <td>@clinic.Address</td>
-                                    <td>@(clinic.PhoneNumber ?? "-")</td>
-                                    <td>@clinic.AreaName</td>
-
-                                    <td class="text-center">
-                                        <div class="d-flex justify-content-center gap-2">
-
-                                            <a asp-action="Details"
-                                               asp-route-id="@clinic.ClinicId"
-                                               class="btn btn-sm btn-outline-info"
-                                               title="Details">
-                                                <i class="bi bi-eye"></i>
-                                            </a>
-
-                                            <a asp-action="Edit"
-                                               asp-route-id="@clinic.ClinicId"
-                                               class="btn btn-sm btn-outline-primary"
-                                               title="Edit">
-                                                <i class="bi bi-pencil"></i>
-                                            </a>
-
-                                            <form asp-action="Delete"
-                                                  asp-route-id="@clinic.ClinicId"
-                                                  method="post"
-                                                  onsubmit="return confirm('Are you sure you want to delete this clinic?');">
-
-                                                @Html.AntiForgeryToken()
-
-                                                <button type="submit"
-                                                        class="btn btn-sm btn-outline-danger"
-                                                        title="Delete">
-                                                    <i class="bi bi-trash"></i>
-                                                </button>
-                                            </form>
-
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr>
-                                <td colspan="6" class="text-center text-muted py-4">
-                                    No clinics found.
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-
+@if (TempData["Success"] is string success)
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--green">@DashIcon.Render("check", 20)</span>
+        <div>
+            <div class="row-title">@success</div>
         </div>
     </div>
-</div>
+}
+
+@if ((TempData["Error"] ?? ViewBag.Error) is string failure)
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div>
+            <div class="row-title">@failure</div>
+        </div>
+    </div>
+}
+
+<section class="panel">
+    @if (Model == null || Model.Count == 0)
+    {
+        <div class="empty-state">
+            @DashIcon.Render("clinic", 22)
+            <span>No clinics yet. Add the first clinic to get started.</span>
+        </div>
+    }
+    else
+    {
+        <table class="dash-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Clinic</th>
+                    <th>Address</th>
+                    <th>Phone</th>
+                    <th>Area</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var clinic in Model)
+                {
+                    <tr data-searchable="@clinic.EnName @clinic.Address @clinic.AreaName">
+                        <td class="cell-muted">@clinic.ClinicId</td>
+                        <td class="cell-strong">@clinic.EnName</td>
+                        <td>@(string.IsNullOrWhiteSpace(clinic.Address) ? "-" : clinic.Address)</td>
+                        <td>@(string.IsNullOrWhiteSpace(clinic.PhoneNumber) ? "-" : clinic.PhoneNumber)</td>
+                        <td>@(string.IsNullOrWhiteSpace(clinic.AreaName) ? "-" : clinic.AreaName)</td>
+                        <td>
+                            <div class="row-actions">
+                                <a class="btn-ghost btn-xs" asp-action="Details" asp-route-id="@clinic.ClinicId">
+                                    @DashIcon.Render("file-text", 13)
+                                    Details
+                                </a>
+                                <a class="btn-ghost btn-xs" asp-action="Edit" asp-route-id="@clinic.ClinicId">
+                                    @DashIcon.Render("settings", 13)
+                                    Edit
+                                </a>
+                                <form asp-action="Delete" asp-route-id="@clinic.ClinicId" method="post" class="m-0"
+                                      onsubmit="return confirm('Delete this clinic?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn-ghost btn-xs">
+                                        @DashIcon.Render("x", 13)
+                                        Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>

@@ -1,33 +1,17 @@
-﻿<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
-    <div class="container">
-        <a class="navbar-brand fw-bold" asp-area=""
-           asp-controller="Home" asp-action="Index">
-            MediCare
+<nav class="pub-nav">
+    <div class="pub-nav-inner">
+        <a class="pub-nav-brand" asp-area="" asp-controller="Home" asp-action="Index">
+            <span class="pub-nav-logo">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></svg>
+            </span>
+            <span class="pub-nav-name">MediCare</span>
         </a>
 
-        <button class="navbar-toggler" type="button"
-                data-bs-toggle="collapse"
-                data-bs-target="#publicNavbar">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-
-        <div class="collapse navbar-collapse" id="publicNavbar">
-            <ul class="navbar-nav ms-auto align-items-lg-center">
-                <li class="nav-item">
-                    <a class="nav-link" asp-controller="Home"
-                       asp-action="Index">Home</a>
-                </li>
-
-                <li class="nav-item">
-                    <a class="nav-link" asp-controller="Home"
-                       asp-action="About">About</a>
-                </li>
-
-                <li class="nav-item">
-                    <a class="nav-link" asp-controller="Account"
-                       asp-action="Login">Login</a>
-                </li>
-            </ul>
+        <div class="pub-nav-links">
+            <a class="pub-nav-link" asp-controller="Home" asp-action="Index">Home</a>
+            <a class="pub-nav-link" asp-controller="Home" asp-action="About">About</a>
+            <a class="pub-nav-link" asp-controller="Account" asp-action="Login">Sign in</a>
+            <a class="pub-nav-cta" asp-controller="Account" asp-action="RegisterPatient">Create account</a>
         </div>
     </div>
 </nav>

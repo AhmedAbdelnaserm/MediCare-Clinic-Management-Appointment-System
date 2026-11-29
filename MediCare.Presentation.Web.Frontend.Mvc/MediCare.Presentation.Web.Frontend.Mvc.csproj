@@ -26,6 +26,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+      <UserSecretsId>medicare-mvc-7f3a9c21</UserSecretsId>
   </PropertyGroup>
 
 </Project>

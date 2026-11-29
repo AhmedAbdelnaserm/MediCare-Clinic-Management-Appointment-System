@@ -1,0 +1,129 @@
+@model List<MedicalRecordDto>
+@{
+    ViewData["Title"] = "Medical Records";
+    ViewData["PageTitle"] = "Medical Records";
+    ViewData["PageIcon"] = "file-text";
+    ViewData["RoleLabel"] = "Patient";
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Medical Records</h1>
+        <p class="page-sub">Diagnoses, treatment notes and prescriptions from your visits</p>
+    </div>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div>
+            <div class="row-title">@ViewBag.Error</div>
+            <div class="row-sub">This screen needs a patient profile linked to your account.</div>
+        </div>
+    </div>
+}
+
+@if (Model.Count == 0)
+{
+    <section class="panel">
+        <div class="empty-state">
+            @DashIcon.Render("file-text", 22)
+            <span>No medical records yet. They appear after your doctor writes one for a visit.</span>
+        </div>
+    </section>
+}
+else
+{
+    <section class="panel">
+        <div class="record-list">
+            @foreach (var record in Model)
+            {
+                <article class="record-card" data-searchable="@record.Diagnosis @record.DoctorName @record.ClinicName">
+                    <div class="record-head">
+                        <span class="stat-icon stat-icon--violet">@DashIcon.Render("file-text", 17)</span>
+                        <div class="row-main">
+                            <div class="record-title">
+                                @record.Diagnosis
+                                @if (record.RootRecordId != null)
+                                {
+                                    <span class="badge badge--muted">Updated by your doctor</span>
+                                }
+                            </div>
+                            <div class="record-meta">
+                                @record.VisitAt.ToString("MMM d, yyyy") · @record.DoctorName
+                                @if (!string.IsNullOrWhiteSpace(record.SpecializationName))
+                                {
+                                    <span>· @record.SpecializationName</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(record.ClinicName))
+                                {
+                                    <span>· @record.ClinicName</span>
+                                }
+                            </div>
+                        </div>
+                        <span class="badge badge--muted">@record.PrescriptionsCount prescription(s)</span>
+                    </div>
+
+                    <div class="record-grid">
+                        <div>
+                            <div class="record-block-label">Symptoms</div>
+                            <div class="record-block-text">@(string.IsNullOrWhiteSpace(record.Symptoms) ? "-" : record.Symptoms)</div>
+                        </div>
+                        <div>
+                            <div class="record-block-label">Diagnosis</div>
+                            <div class="record-block-text">@record.Diagnosis</div>
+                        </div>
+                        <div>
+                            <div class="record-block-label">Treatment</div>
+                            <div class="record-block-text">@(string.IsNullOrWhiteSpace(record.TreatmentNotes) ? "-" : record.TreatmentNotes)</div>
+                        </div>
+                    </div>
+                        @if (record.PrescriptionItems.Count > 0 || !string.IsNullOrWhiteSpace(record.PrescriptionInstructions))
+                        {
+                            <div class="record-block-label mt-2">Prescription</div>
+                            @if (record.PrescriptionItems.Count > 0)
+                            {
+                                <ul class="rx-list">
+                                    @foreach (var item in record.PrescriptionItems)
+                                    {
+                                        var details = string.Join(" · ", new[] { item.Dosage, item.Frequency, item.Duration }.Where(part => !string.IsNullOrWhiteSpace(part)));
+                                        <li class="rx-item">
+                                            <strong>@item.MedicationName</strong>
+                                            @if (!string.IsNullOrWhiteSpace(details))
+                                            {
+                                                <span>@details</span>
+                                            }
+                                            @if (!string.IsNullOrWhiteSpace(item.Instructions))
+                                            {
+                                                <span>· @item.Instructions</span>
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(record.PrescriptionInstructions))
+                            {
+                                <div class="record-block-text">@record.PrescriptionInstructions</div>
+                            }
+                        }
+
+                        @if (record.Attachments.Count > 0)
+                        {
+                            <div class="record-block-label mt-2">Files</div>
+                            <div class="file-list">
+                                @foreach (var file in record.Attachments)
+                                {
+                                    <a class="file-chip" asp-area="Patient" asp-controller="Records" asp-action="Download" asp-route-id="@file.UploadedAttachmentId">
+                                        @DashIcon.Render("download", 13)
+                                        @file.FileName
+                                        <small>@file.AttachmentTypeName · @((file.FileSize / 1024.0).ToString("0")) KB</small>
+                                    </a>
+                                }
+                            </div>
+                        }
+                </article>
+            }
+        </div>
+    </section>
+}

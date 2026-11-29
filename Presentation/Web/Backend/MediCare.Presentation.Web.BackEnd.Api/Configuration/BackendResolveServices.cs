@@ -1,6 +1,8 @@
 ﻿using MediCare.Application.BackEnd.AppService;
 using MediCare.Application.BackEnd.Localization;
+using MediCare.Common.Interface;
 using MediCare.IApplication.BackEnd.IAppService;
+using MediCare.Presentation.Shared.Services;
 
 namespace MediCare.Presentation.Web.BackEnd.Api.Configuration
 {
@@ -14,6 +16,7 @@ namespace MediCare.Presentation.Web.BackEnd.Api.Configuration
             services.AddScoped<IAreaAppService, AreaAppService>();
             services.AddScoped<IDoctorService, DoctorService>();
             services.AddScoped<IClinicAppService, ClinicAppService>();
+            services.AddScoped<ICurrentUserService, CurrentUserService>();
             return services;
         }
     }

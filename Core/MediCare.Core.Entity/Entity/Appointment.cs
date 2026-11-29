@@ -1,4 +1,4 @@
-﻿using MediCare.Core.Entity.Base;
+using MediCare.Core.Entity.Base;
 
 namespace MediCare.Core.Entity.Entity;
 
@@ -24,5 +24,8 @@ public class Appointment : BaseEntity
     public DateTime? CancelledAtUtc { get; set; }
     public string? CancellationReason { get; set; }
 
-    public MedicalRecord? MedicalRecord { get; set; }
+    /// <summary>Every version of the visit's record. The current one has IsCurrent = true;
+    /// older versions stay for history, so a visit can have more than one row.</summary>
+    public ICollection<MedicalRecord> MedicalRecords { get; set; }
+        = new List<MedicalRecord>();
 }

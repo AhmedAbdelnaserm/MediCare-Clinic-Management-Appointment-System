@@ -1,12 +1,70 @@
-﻿
-<div class="sidebar-content">
-    <h4 class="text-white text-center py-3">Doctor Portal</h4>
-    <ul class="nav flex-column">
-        <li class="nav-item">
-            <a class="nav-link text-white" asp-area="Doctor" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+@using MediCare.Presentation.Web.Frontend.Mvc.Helpers
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+    var displayName = ViewData["DisplayName"] as string ?? "MediCare User";
+    var roleLabel = ViewData["RoleLabel"] as string ?? "MediCare";
+    var initials = ViewData["Initials"] as string ?? "MC";
+
+    string Active(string name) =>
+        string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty;
+
+    // One item per controller+action, so two links to the same controller
+    // never light up together.
+    string ActiveOn(string controllerName, string actionName) =>
+        string.Equals(controller, controllerName, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(action, actionName, StringComparison.OrdinalIgnoreCase)
+            ? "active"
+            : string.Empty;
+}
+
+<div class="brand">
+    <span class="brand-logo">@DashIcon.Render("heart-pulse", 20, 2)</span>
+    <span class="brand-text">
+        <span class="brand-title">MediCare</span>
+        <span class="brand-sub">Clinic Management System</span>
+    </span>
+</div>
+
+<nav class="side-nav-wrap">
+    <ul class="side-nav">
+        <li>
+            <a class="@Active("Dashboard")" asp-area="Doctor" asp-controller="Dashboard" asp-action="Index">
+                @DashIcon.Render("home", 18)
+                <span>Dashboard</span>
+            </a>
         </li>
-        <li class="nav-item"><span class="nav-link text-white">Appointments</span></li>
-        <li class="nav-item"><span class="nav-link text-white">Schedule</span></li>
-        <li class="nav-item"><span class="nav-link text-white">Medical Records</span></li>
+        <li>
+            <a class="@Active("Appointments")" asp-area="Doctor" asp-controller="Appointments" asp-action="Index">
+                @DashIcon.Render("calendar", 18)
+                <span>My Appointments</span>
+            </a>
+        </li>
+        <li>
+            <a class="@Active("Schedule")" asp-area="Doctor" asp-controller="Schedule" asp-action="Index">
+                @DashIcon.Render("clock", 18)
+                <span>My Schedule</span>
+            </a>
+        </li>
+        <li>
+            <a class="@ActiveOn("Patients", "Index")" asp-area="Doctor" asp-controller="Patients" asp-action="Index">
+                @DashIcon.Render("users", 18)
+                <span>My Patients</span>
+            </a>
+        </li>
+        <li>
+            <a class="@Active("Records")" asp-area="Doctor" asp-controller="Records" asp-action="Index">
+                @DashIcon.Render("file-text", 18)
+                <span>Medical Records</span>
+            </a>
+        </li>
     </ul>
+</nav>
+
+<div class="side-user">
+    <span class="avatar">@initials</span>
+    <span class="side-user-text">
+        <span class="side-user-name">@displayName</span>
+        <span class="side-user-role">@roleLabel</span>
+    </span>
 </div>

@@ -1,0 +1,242 @@
+@model DoctorPatientFileViewModel
+@{
+    ViewData["Title"] = "Patient file";
+    ViewData["PageTitle"] = "Patient File";
+    ViewData["PageIcon"] = "file-text";
+    ViewData["RoleLabel"] = "Doctor";
+
+    var patient = Model.Patient;
+
+    string Initials(string name)
+    {
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).ToList();
+
+        return parts.Count == 0 ? "MC" : string.Concat(parts.Select(part => char.ToUpperInvariant(part[0])));
+    }
+
+    string Tone(int statusId) => statusId switch
+    {
+        1 => "confirmed",
+        2 => "cancelled",
+        3 => "completed",
+        4 => "noshow",
+        _ => "muted"
+    };
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">@(patient?.PatientName ?? "Patient")</h1>
+        <p class="page-sub">Medical file and visits with you</p>
+    </div>
+
+    <div class="page-head-right">
+        <a class="btn-primary" asp-area="Doctor" asp-controller="Patients" asp-action="Record">
+            @DashIcon.Render("plus", 15)
+            Write record
+        </a>
+        <a class="btn-ghost" asp-area="Doctor" asp-controller="Patients" asp-action="Index">
+            @DashIcon.Render("arrow-right", 15)
+            Back to patients
+        </a>
+    </div>
+</div>
+
+@if (TempData["RecordSaved"] is string savedMessage)
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--green">@DashIcon.Render("check", 20)</span>
+        <div>
+            <div class="row-title">@savedMessage</div>
+        </div>
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div>
+            <div class="row-title">@Model.Error</div>
+            <div class="row-sub">Records open only for patients who booked with you.</div>
+        </div>
+    </div>
+}
+
+<div class="info-grid mb-3">
+    <div class="info-tile">
+        <div class="info-label">Patient</div>
+        <div class="info-value d-flex align-items-center gap-2">
+            <span class="avatar avatar--sm">@Initials(patient?.PatientName ?? "MediCare")</span>
+            @(patient?.PatientName ?? "-")
+        </div>
+    </div>
+    <div class="info-tile">
+        <div class="info-label">Visits with you</div>
+        <div class="info-value">@(patient?.AppointmentsCount ?? 0)</div>
+    </div>
+    <div class="info-tile">
+        <div class="info-label">Last visit</div>
+        <div class="info-value">@(patient?.LastVisitAt?.ToString("MMM d, yyyy") ?? "-")</div>
+    </div>
+    <div class="info-tile">
+        <div class="info-label">Next visit</div>
+        <div class="info-value">@(patient?.NextVisitAt?.ToString("MMM d, hh:mm tt") ?? "-")</div>
+    </div>
+</div>
+
+<div class="panel-grid panel-grid--2b">
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title">Medical Records</h2>
+        </div>
+
+        @if (Model.Records.Count > 0)
+        {
+            <div class="record-list">
+                @foreach (var record in Model.Records)
+                {
+                    <article class="record-card" data-searchable="@record.Diagnosis @record.Symptoms @record.DoctorName">
+                        <div class="record-head">
+                            <span class="stat-icon stat-icon--violet">@DashIcon.Render("file-text", 17)</span>
+                            <div class="row-main">
+                                <div class="record-title">
+                                    @record.Diagnosis
+                                    @if (record.RootRecordId != null)
+                                    {
+                                        <span class="badge badge--muted">Updated</span>
+                                    }
+                                </div>
+                                <div class="record-meta">
+                                    @record.PatientName
+                                    @if (!string.IsNullOrWhiteSpace(record.PatientGender))
+                                    {
+                                        <span>· @record.PatientGender</span>
+                                    }
+                                </div>
+                                <div class="record-meta">
+                                    @record.VisitAt.ToString("MMM d, yyyy") · @record.DoctorName
+                                    @if (!string.IsNullOrWhiteSpace(record.SpecializationName))
+                                    {
+                                        <span>· @record.SpecializationName</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(record.ClinicName))
+                                    {
+                                        <span>· @record.ClinicName</span>
+                                    }
+                                </div>
+                            </div>
+                            <span class="badge badge--muted">@record.PrescriptionsCount prescription(s)</span>
+                        </div>
+
+                        <div class="record-actions">
+                            <a class="btn-ghost btn-ghost--accent" asp-area="Doctor" asp-controller="Patients" asp-action="Edit" asp-route-id="@record.MedicalRecordId">
+                                @DashIcon.Render("plus", 14)
+                                Edit
+                            </a>
+                            <a class="btn-ghost" asp-area="Doctor" asp-controller="Patients" asp-action="History" asp-route-id="@record.MedicalRecordId">
+                                @DashIcon.Render("file-text", 14)
+                                History
+                            </a>
+                        </div>
+
+                        <div class="record-grid">
+                            <div>
+                                <div class="record-block-label">Symptoms</div>
+                                <div class="record-block-text">@(string.IsNullOrWhiteSpace(record.Symptoms) ? "-" : record.Symptoms)</div>
+                            </div>
+                            <div>
+                                <div class="record-block-label">Diagnosis</div>
+                                <div class="record-block-text">@record.Diagnosis</div>
+                            </div>
+                            <div>
+                                <div class="record-block-label">Treatment</div>
+                                <div class="record-block-text">@(string.IsNullOrWhiteSpace(record.TreatmentNotes) ? "-" : record.TreatmentNotes)</div>
+                            </div>
+                        </div>
+                        @if (record.PrescriptionItems.Count > 0 || !string.IsNullOrWhiteSpace(record.PrescriptionInstructions))
+                        {
+                            <div class="record-block-label mt-2">Prescription</div>
+                            @if (record.PrescriptionItems.Count > 0)
+                            {
+                                <ul class="rx-list">
+                                    @foreach (var item in record.PrescriptionItems)
+                                    {
+                                        var details = string.Join(" · ", new[] { item.Dosage, item.Frequency, item.Duration }.Where(part => !string.IsNullOrWhiteSpace(part)));
+                                        <li class="rx-item">
+                                            <strong>@item.MedicationName</strong>
+                                            @if (!string.IsNullOrWhiteSpace(details))
+                                            {
+                                                <span>@details</span>
+                                            }
+                                            @if (!string.IsNullOrWhiteSpace(item.Instructions))
+                                            {
+                                                <span>· @item.Instructions</span>
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(record.PrescriptionInstructions))
+                            {
+                                <div class="record-block-text">@record.PrescriptionInstructions</div>
+                            }
+                        }
+
+                        @if (record.Attachments.Count > 0)
+                        {
+                            <div class="record-block-label mt-2">Files</div>
+                            <div class="file-list">
+                                @foreach (var file in record.Attachments)
+                                {
+                                    <a class="file-chip" asp-area="Doctor" asp-controller="Patients" asp-action="Download" asp-route-id="@file.UploadedAttachmentId">
+                                        @DashIcon.Render("download", 13)
+                                        @file.FileName
+                                        <small>@file.AttachmentTypeName · @((file.FileSize / 1024.0).ToString("0")) KB</small>
+                                    </a>
+                                }
+                            </div>
+                        }
+                    </article>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                @DashIcon.Render("file-text", 22)
+                <span>No medical records for this patient yet.</span>
+            </div>
+        }
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title">Visits with you</h2>
+        </div>
+
+        @if (Model.Appointments.Count > 0)
+        {
+            <div class="row-list">
+                @foreach (var appointment in Model.Appointments)
+                {
+                    <div class="row-item">
+                        <span class="row-time">@appointment.StartAt.ToString("MMM d")</span>
+                        <div class="row-main">
+                            <div class="row-title">@appointment.StartAt.ToString("ddd, hh:mm tt")</div>
+                            <div class="row-sub">@appointment.ClinicName</div>
+                        </div>
+                        <span class="badge badge--@Tone(appointment.AppointmentStatusId)">@appointment.StatusName</span>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                @DashIcon.Render("calendar", 22)
+                <span>No visits recorded.</span>
+            </div>
+        }
+    </section>
+</div>

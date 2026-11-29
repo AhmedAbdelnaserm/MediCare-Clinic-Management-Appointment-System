@@ -1,0 +1,86 @@
+@model PatientProfileDto
+@{
+    ViewData["Title"] = "My Profile";
+    ViewData["PageTitle"] = "My Profile";
+    ViewData["PageIcon"] = "user";
+    ViewData["RoleLabel"] = "Patient";
+    var parts = (Model.FullName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var initials = parts.Length == 0 ? "MC" : string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">My Profile</h1>
+        <p class="page-sub">Your account and health details</p>
+    </div>
+
+    <div class="page-head-right">
+        <a class="btn-primary" asp-area="Patient" asp-controller="Profile" asp-action="Edit">
+            @DashIcon.Render("settings", 16)
+            Edit Profile
+        </a>
+    </div>
+</div>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--green">@DashIcon.Render("check", 20)</span>
+        <div><div class="row-title">@success</div></div>
+    </div>
+}
+
+@if (ViewBag.Error is string error && !string.IsNullOrWhiteSpace(error))
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div><div class="row-title">@error</div></div>
+    </div>
+}
+else
+{
+    <section class="panel mb-3">
+        <div class="profile-head">
+            <span class="avatar avatar--lg">@initials</span>
+            <div>
+                <div class="row-title">@Model.FullName</div>
+                <div class="cell-muted">@Model.Email</div>
+            </div>
+        </div>
+
+        <div class="detail-grid">
+            <div class="detail-item">
+                <div class="detail-label">Phone</div>
+                <div class="detail-value @(string.IsNullOrWhiteSpace(Model.Phone) ? "detail-value--muted" : "")">@(string.IsNullOrWhiteSpace(Model.Phone) ? "-" : Model.Phone)</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Date of birth</div>
+                <div class="detail-value @(Model.DateOfBirth == null ? "detail-value--muted" : "")">@(Model.DateOfBirth ?? "-")</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Gender</div>
+                <div class="detail-value @(string.IsNullOrWhiteSpace(Model.Gender) ? "detail-value--muted" : "")">@(string.IsNullOrWhiteSpace(Model.Gender) ? "-" : Model.Gender)</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Member since</div>
+                <div class="detail-value">@Model.JoinedAt.ToString("d MMM yyyy")</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Appointments</div>
+                <div class="detail-value">@Model.AppointmentCount</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Medical records</div>
+                <div class="detail-value">@Model.RecordCount</div>
+            </div>
+            <div class="detail-item detail-item--wide">
+                <div class="detail-label">Medical history</div>
+                <div class="detail-value @(string.IsNullOrWhiteSpace(Model.MedicalHistory) ? "detail-value--muted" : "")">@(string.IsNullOrWhiteSpace(Model.MedicalHistory) ? "Nothing recorded" : Model.MedicalHistory)</div>
+            </div>
+            <div class="detail-item detail-item--wide">
+                <div class="detail-label">Allergies</div>
+                <div class="detail-value @(string.IsNullOrWhiteSpace(Model.Allergies) ? "detail-value--muted" : "")">@(string.IsNullOrWhiteSpace(Model.Allergies) ? "None recorded" : Model.Allergies)</div>
+            </div>
+        </div>
+    </section>
+}
