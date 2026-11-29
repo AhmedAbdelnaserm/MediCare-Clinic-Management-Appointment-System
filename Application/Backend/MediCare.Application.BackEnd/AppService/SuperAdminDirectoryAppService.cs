@@ -1,4 +1,4 @@
-using MediCare.Application.BackEnd.Dto.SuperAdminDto;
+﻿using MediCare.Application.BackEnd.Dto.SuperAdminDto;
 using MediCare.IApplication.BackEnd.IAppService;
 using MediCare.Common.Enum;
 using MediCare.Core.Entity.Entity;
@@ -105,9 +105,9 @@ public class SuperAdminDirectoryAppService : ISuperAdminDirectoryAppService
                 .Select(p => new SuperAdminPatientDto
                 {
                     PatientId = p.PatientId,
-                    Name = p.User?.FullName ?? $"Patient #{p.PatientId}",
+                    Name = p.User?.FullName ?? p.Name ?? $"Patient #{p.PatientId}",
                     Email = p.User?.Email ?? string.Empty,
-                    Phone = p.User?.PhoneNumber ?? string.Empty,
+                    Phone = p.User?.PhoneNumber ?? p.PhoneNumber ?? string.Empty,
                     Gender = GenderName(p.GenderId),
                     JoinedAt = p.CreationTime,
                     AppointmentCount = appointments.Count(a => a.PatientId == p.PatientId),
@@ -250,7 +250,7 @@ public class SuperAdminDirectoryAppService : ISuperAdminDirectoryAppService
         return new SuperAdminAppointmentDto
         {
             AppointmentId = appointment.AppointmentId,
-            PatientName = appointment.Patient.User?.FullName ?? "Unknown patient",
+            PatientName = appointment.Patient.User?.FullName ?? appointment.Patient.Name ?? "Unknown patient",
             DoctorName = doctor.User?.FullName ?? "Unknown doctor",
             ClinicName = clinic.EnName,
             SpecializationName = doctor.Specialization?.EnName ?? string.Empty,

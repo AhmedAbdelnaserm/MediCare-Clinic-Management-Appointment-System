@@ -28,6 +28,7 @@
             <input class="input" id="term" name="term" value="@Model.Term" placeholder="Name, email or phone" />
         </div>
         <button type="submit" class="btn-ghost">@DashIcon.Render("search", 15) Search</button>
+        <span class="field-hint" style="align-self:end">@Model.Patients.Count result(s)@(string.IsNullOrWhiteSpace(Model.Term) ? string.Empty : $" matching \"{Model.Term}\"")</span>
     </form>
 </div>
 

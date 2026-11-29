@@ -1,4 +1,4 @@
-using MediCare.Application.BackEnd.Dto.AppointmentDto;
+﻿using MediCare.Application.BackEnd.Dto.AppointmentDto;
 using MediCare.Application.BackEnd.Dto.ClinicAppointmentDto;
 using MediCare.Common.Dto;
 
@@ -11,6 +11,10 @@ public interface IClinicAppointmentAppService
 
     /// <summary>Patients who have at least one appointment at that clinic.</summary>
     Task<ResponseDto<List<ClinicPatientDto>>> GetClinicPatients(string? term = null);
+
+    Task<ResponseDto<ClinicPatientDto?>> FindPatientByPhone(string phone);
+
+    Task<ResponseDto<ClinicPatientDto>> CreateWalkInPatient(CreateWalkInPatientDto request);
 
     /// <summary>Free slots at the clinic, optionally for one doctor and one day.</summary>
     Task<ResponseDto<List<ClinicSlotDto>>> GetBookableSlots(int? doctorId = null, DateTime? date = null);

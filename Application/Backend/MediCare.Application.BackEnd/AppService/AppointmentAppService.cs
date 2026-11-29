@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using MediCare.Application.BackEnd.Base;
 using MediCare.Application.BackEnd.Dto.AppointmentDto;
 using MediCare.Application.BackEnd.Localization;
@@ -210,7 +210,7 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
             EndAt = appointment.EndAt,
             AppointmentStatusId = appointment.AppointmentStatusId,
             StatusName = StatusName(appointment.AppointmentStatusId),
-            PatientName = DisplayName(appointment.Patient?.User?.FullName),
+            PatientName = DisplayName(appointment.Patient?.User?.FullName ?? appointment.Patient?.Name),
             DoctorName = DisplayName(doctor?.User?.FullName),
             SpecializationName = SpecializationName(doctor?.Specialization),
             ClinicName = ClinicName(clinicDoctor?.Clinic)

@@ -1,4 +1,4 @@
-using MediCare.Application.BackEnd.Dto.MedicalRecordDto;
+﻿using MediCare.Application.BackEnd.Dto.MedicalRecordDto;
 using MediCare.Common.Enum;
 using MediCare.Common.Interface;
 using MediCare.IApplication.BackEnd.IAppService;
@@ -76,9 +76,6 @@ public class PatientsController : Controller
     {
         var model = await BuildRecordForm(appointmentId);
 
-        if (model == null)
-            return NotFound();
-
         return View(model);
     }
 
@@ -153,7 +150,7 @@ public class PatientsController : Controller
         return File(stream, response.Data.ContentType, response.Data.FileName);
     }
 
-    private async Task<DoctorRecordFormViewModel?> BuildRecordForm(int? appointmentId)
+    private async Task<DoctorRecordFormViewModel> BuildRecordForm(int? appointmentId)
     {
         var appointmentsResponse = await _appointmentService.GetMyDoctorAppointments("all");
 
@@ -162,9 +159,6 @@ public class PatientsController : Controller
                                   && appointment.AppointmentStatusId != (int)AppointmentStatus.NoShow)
             .OrderByDescending(appointment => appointment.StartAt)
             .ToList();
-
-        if (visits.Count == 0)
-            return null;
 
         var selected = appointmentId.HasValue
             ? visits.FirstOrDefault(appointment => appointment.AppointmentId == appointmentId.Value)

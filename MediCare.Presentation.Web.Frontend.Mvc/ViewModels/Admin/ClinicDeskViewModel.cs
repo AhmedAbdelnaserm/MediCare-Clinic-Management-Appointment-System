@@ -1,4 +1,4 @@
-using MediCare.Application.BackEnd.Dto.AppointmentDto;
+﻿using MediCare.Application.BackEnd.Dto.AppointmentDto;
 using MediCare.Application.BackEnd.Dto.ClinicAppointmentDto;
 
 namespace MediCare.Presentation.Web.Frontend.Mvc.ViewModels.Admin;
@@ -33,7 +33,19 @@ public class ClinicBookViewModel
 
     public DateTime Date { get; set; } = DateTime.Today;
 
-    public List<ClinicPatientDto> Patients { get; set; } = new();
+    public string? Phone { get; set; }
+
+    public int? DoctorId { get; set; }
+
+    public bool PatientSearched { get; set; }
+
+    public ClinicPatientDto? Patient { get; set; }
+
+    public string? WalkInName { get; set; }
+
+    public string? WalkInGenderId { get; set; }
+
+    public List<MediCare.Application.BackEnd.Dto.ClinicDoctorDto.ClinicDoctorDto> Doctors { get; set; } = new();
 
     public List<ClinicSlotDto> Slots { get; set; } = new();
 

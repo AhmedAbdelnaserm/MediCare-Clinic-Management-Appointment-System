@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using MediCare.Application.BackEnd.Base;
 using MediCare.Application.BackEnd.Dto.DoctorDirectoryDto;
 using MediCare.Application.BackEnd.Localization;
@@ -107,7 +107,7 @@ public class DoctorDirectoryAppService : BaseAppService, IDoctorDirectoryAppServ
 
         var clinics = await UnitOfWork.ClinicRepository.GetWhereAsync(
             clinic => clinic.ClinicId == clinicId && clinic.DeleteStatusId == NotDeleted,
-            "Area,ClinicDoctors.Doctor.User,ClinicDoctors.Doctor.Specialization,ClinicDoctors.Clinic.Area");
+            "Area,ClinicDoctors.Doctor.User,ClinicDoctors.Doctor.Specialization");
         var clinic = clinics.FirstOrDefault();
         if (clinic == null)
         {

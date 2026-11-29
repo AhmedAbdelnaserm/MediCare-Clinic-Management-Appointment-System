@@ -1,4 +1,4 @@
-@model DoctorRecordFormViewModel
+﻿@model DoctorRecordFormViewModel
 @{
     ViewData["Title"] = "Write medical record";
     ViewData["PageTitle"] = "Medical Record";
@@ -40,6 +40,17 @@
     </div>
 }
 
+@if (Model.AvailableVisits.Count == 0)
+{
+    <section class="panel">
+        <div class="empty-state">
+            @DashIcon.Render("file-text", 22)
+            <span>No visits to write a record for yet. Records belong to a patient visit, so once you have an appointment it will appear here.</span>
+        </div>
+    </section>
+}
+else
+{
 <form method="post" enctype="multipart/form-data" asp-area="Doctor" asp-controller="Patients" asp-action="Record" class="record-form">
     @Html.AntiForgeryToken()
 
@@ -69,7 +80,7 @@
             <h2 class="panel-title">Clinical notes</h2>
         </div>
 
-        <div class="form-grid form-grid--2">
+        <div class="form-grid">
             <div class="field">
                 <label for="Symptoms">Symptoms</label>
                 <input class="input" id="Symptoms" name="Symptoms" value="@Model.Symptoms" placeholder="What the patient reported" />
@@ -78,7 +89,7 @@
                 <label for="Diagnosis">Diagnosis</label>
                 <input class="input" id="Diagnosis" name="Diagnosis" value="@Model.Diagnosis" placeholder="Required" required />
             </div>
-            <div class="field form-grid-full">
+            <div class="field field--wide">
                 <label for="TreatmentNotes">Treatment notes</label>
                 <textarea class="input" id="TreatmentNotes" name="TreatmentNotes" rows="3" placeholder="Plan, advice, follow up">@Model.TreatmentNotes</textarea>
             </div>
@@ -141,7 +152,7 @@
             <h2 class="panel-title">Reports and files</h2>
         </div>
 
-        <div class="form-grid form-grid--2">
+        <div class="form-grid">
             <div class="field">
                 <label for="Files">Files</label>
                 <input class="input" type="file" id="Files" name="Files" multiple
@@ -169,6 +180,7 @@
         <a class="btn-ghost" asp-area="Doctor" asp-controller="Appointments" asp-action="Index">Cancel</a>
     </div>
 </form>
+}
 
 <template id="rxTemplate">
     <div class="rx-row">
@@ -201,6 +213,12 @@
         (function () {
             var rows = document.getElementById('rxRows');
             var template = document.getElementById('rxTemplate');
+            var addButton = document.getElementById('addMedication');
+
+            if (!rows || !template || !addButton) {
+                return;
+            }
+
             var nextIndex = @(Model.PrescriptionItems.Count == 0 ? 1 : Model.PrescriptionItems.Count);
 
             function wire(row) {
@@ -211,7 +229,7 @@
                 }
             }
 
-            document.getElementById('addMedication').addEventListener('click', function () {
+            addButton.addEventListener('click', function () {
                 var html = template.innerHTML.replace(/__index__/g, nextIndex++);
                 var holder = document.createElement('div');
                 holder.innerHTML = html.trim();

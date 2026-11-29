@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using MediCare.Application.BackEnd.Base;
 using MediCare.Application.BackEnd.Dto.AppointmentDto;
 using MediCare.Application.BackEnd.Dto.MedicalRecordDto;
@@ -418,9 +418,9 @@ public class MedicalRecordAppService : BaseAppService, IMedicalRecordAppService
             AppointmentId = record.AppointmentId,
             PatientId = record.PatientId,
             DoctorId = record.DoctorId,
-            PatientName = string.IsNullOrWhiteSpace(record.Patient?.User?.FullName)
+            PatientName = string.IsNullOrWhiteSpace(record.Patient?.User?.FullName ?? record.Patient?.Name)
                 ? string.Empty
-                : record.Patient!.User!.FullName!.Trim(),
+                : (record.Patient!.User?.FullName ?? record.Patient!.Name)!.Trim(),
             CreatedAt = record.CreationTime,
             VisitAt = record.Appointment?.StartAt ?? record.CreationTime,
             DoctorName = string.IsNullOrWhiteSpace(doctor?.User?.FullName) ? "MediCare Doctor" : doctor!.User!.FullName!.Trim(),

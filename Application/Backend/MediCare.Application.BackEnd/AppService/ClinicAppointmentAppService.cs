@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using MediCare.Application.BackEnd.Base;
 using MediCare.Application.BackEnd.Dto.AppointmentDto;
 using MediCare.Application.BackEnd.Dto.ClinicAppointmentDto;
@@ -58,7 +58,8 @@ public class ClinicAppointmentAppService : BaseAppService, IClinicAppointmentApp
             var needle = term.Trim();
 
             filtered = filtered.Where(item =>
-                (item.Patient?.User?.FullName ?? string.Empty).Contains(needle, StringComparison.OrdinalIgnoreCase)
+                (item.Patient?.User?.FullName ?? item.Patient?.Name ?? string.Empty).Contains(needle, StringComparison.OrdinalIgnoreCase)
+                || (item.Patient?.PhoneNumber ?? string.Empty).Contains(needle, StringComparison.OrdinalIgnoreCase)
                 || (item.Slot?.ClinicDoctor?.Doctor?.User?.FullName ?? string.Empty).Contains(needle, StringComparison.OrdinalIgnoreCase));
         }
 
@@ -84,8 +85,8 @@ public class ClinicAppointmentAppService : BaseAppService, IClinicAppointmentApp
             .Select(group => new ClinicPatientDto
             {
                 PatientId = group.Key,
-                PatientName = DisplayName(group.First().Patient?.User?.FullName),
-                PhoneNumber = group.First().Patient?.User?.PhoneNumber,
+                PatientName = DisplayName(group.First().Patient?.User?.FullName ?? group.First().Patient?.Name),
+                PhoneNumber = group.First().Patient?.User?.PhoneNumber ?? group.First().Patient?.PhoneNumber,
                 Gender = group.First().Patient?.GenderId,
                 AppointmentsCount = group.Count(),
                 LastVisitAt = group
@@ -113,6 +114,107 @@ public class ClinicAppointmentAppService : BaseAppService, IClinicAppointmentApp
 
         return response.GetSuccessResponse(patients, Localization.GeneralSuccess);
     }
+
+    /// <summary>
+    /// Booking-desk lookup by exact phone number only, so a clinic admin can
+    /// find one specific patient without browsing everyone else's patients.
+    /// Matches registered patients by account phone and walk-in patients by
+    /// the phone stored on their record.
+    /// </summary>
+    public async Task<ResponseDto<ClinicPatientDto?>> FindPatientByPhone(string phone)
+    {
+        var response = new ResponseDto<ClinicPatientDto?>();
+
+        var staff = await GetCurrentStaff();
+
+        if (staff == null)
+            return response.GetErrorResponse("Clinic admin was not found for the current user.");
+
+        var normalized = NormalizePhone(phone);
+
+        if (normalized.Length < 6)
+            return response.GetErrorResponse("Enter the patient's full phone number.");
+
+        var patients = await UnitOfWork.PatientRepository.GetPatients("User");
+
+        var match = patients
+            .Where(patient => patient.DeleteStatusId == NotDeleted)
+            .FirstOrDefault(patient => NormalizePhone(patient.User?.PhoneNumber) == normalized
+                                       || NormalizePhone(patient.PhoneNumber) == normalized);
+
+        var dto = match == null
+            ? null
+            : new ClinicPatientDto
+            {
+                PatientId = match.PatientId,
+                PatientName = DisplayName(match.User?.FullName ?? match.Name),
+                PhoneNumber = match.User?.PhoneNumber ?? match.PhoneNumber,
+                Gender = match.GenderId
+            };
+
+        return response.GetSuccessResponse(dto, Localization.GeneralSuccess);
+    }
+
+    /// <summary>
+    /// Registers a walk-in patient who has no account. Only a name and a phone
+    /// are stored; the patient can claim a full account later by registering.
+    /// </summary>
+    public async Task<ResponseDto<ClinicPatientDto>> CreateWalkInPatient(CreateWalkInPatientDto request)
+    {
+        var response = new ResponseDto<ClinicPatientDto>();
+
+        var staff = await GetCurrentStaff();
+
+        if (staff == null)
+            return response.GetErrorResponse("Clinic admin was not found for the current user.");
+
+        var name = (request.Name ?? string.Empty).Trim();
+
+        if (name.Length < 2 || name.Length > 200)
+            return response.GetErrorResponse("Enter the patient's name.");
+
+        var phone = NormalizePhone(request.Phone);
+
+        if (phone.Length < 6 || phone.Length > 15)
+            return response.GetErrorResponse("Enter a valid phone number.");
+
+        var patients = await UnitOfWork.PatientRepository.GetPatients("User");
+
+        var existing = patients
+            .Where(patient => patient.DeleteStatusId == NotDeleted)
+            .FirstOrDefault(patient => NormalizePhone(patient.User?.PhoneNumber) == phone
+                                       || NormalizePhone(patient.PhoneNumber) == phone);
+
+        if (existing != null)
+            return response.GetErrorResponse("A patient with this phone already exists. Look them up with the phone number to book.");
+
+        var gender = request.GenderId is "1" or "2" or "3" ? request.GenderId : null;
+
+        var patient = new Patient
+        {
+            UserId = null,
+            Name = name,
+            PhoneNumber = phone,
+            GenderId = gender,
+            CreatorUserId = CurrentUser.UserId,
+            CreationTime = DateTime.Now,
+            LastModificationTime = DateTime.Now
+        };
+
+        await UnitOfWork.PatientRepository.CreateAsync(patient);
+        await UnitOfWork.Commit();
+
+        return response.GetSuccessResponse(new ClinicPatientDto
+        {
+            PatientId = patient.PatientId,
+            PatientName = name,
+            PhoneNumber = phone,
+            Gender = gender
+        }, "Walk-in patient registered.");
+    }
+
+    private static string NormalizePhone(string? phone) =>
+        new((phone ?? string.Empty).Where(char.IsDigit).ToArray());
 
     public async Task<ResponseDto<List<ClinicSlotDto>>> GetBookableSlots(int? doctorId = null, DateTime? date = null)
     {
@@ -370,7 +472,7 @@ public class ClinicAppointmentAppService : BaseAppService, IClinicAppointmentApp
             EndAt = appointment.EndAt,
             AppointmentStatusId = appointment.AppointmentStatusId,
             StatusName = StatusName(appointment.AppointmentStatusId),
-            PatientName = DisplayName(appointment.Patient?.User?.FullName),
+            PatientName = DisplayName(appointment.Patient?.User?.FullName ?? appointment.Patient?.Name),
             DoctorName = DisplayName(doctor?.User?.FullName),
             SpecializationName = SpecializationName(doctor?.Specialization),
             ClinicName = ClinicName(clinicDoctor?.Clinic)

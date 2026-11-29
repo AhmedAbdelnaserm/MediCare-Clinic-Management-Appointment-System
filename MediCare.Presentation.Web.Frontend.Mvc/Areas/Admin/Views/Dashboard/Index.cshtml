@@ -107,11 +107,10 @@
             </div>
 
             <div class="quick-grid">
-                <span class="quick-card is-soon" title="Coming soon">
+                <a class="quick-card" asp-area="Admin" asp-controller="Appointments" asp-action="Book">
                     <span class="quick-icon stat-icon--violet">@DashIcon.Render("calendar-plus", 17)</span>
                     <span class="quick-label">New Appointment</span>
-                    <span class="soon-tag">Soon</span>
-                </span>
+                </a>
 
                 <span class="quick-card is-soon" title="Coming soon">
                     <span class="quick-icon stat-icon--green">@DashIcon.Render("user-plus", 17)</span>

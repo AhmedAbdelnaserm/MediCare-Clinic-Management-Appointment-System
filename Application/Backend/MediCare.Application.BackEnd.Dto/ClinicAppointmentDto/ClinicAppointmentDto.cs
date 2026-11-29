@@ -38,3 +38,12 @@ public class BookClinicAppointmentRequestDto
 
     public int SlotId { get; set; }
 }
+
+public class CreateWalkInPatientDto
+{
+    public string Name { get; set; } = string.Empty;
+
+    public string Phone { get; set; } = string.Empty;
+
+    public string? GenderId { get; set; }
+}

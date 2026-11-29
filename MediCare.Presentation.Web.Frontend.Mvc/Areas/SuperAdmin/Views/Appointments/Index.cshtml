@@ -38,6 +38,7 @@
             </select>
         </div>
         <button type="submit" class="btn-ghost">@DashIcon.Render("search", 15) Search</button>
+        <span class="field-hint" style="align-self:end">@Model.Appointments.Count result(s)@(string.IsNullOrWhiteSpace(Model.Term) ? string.Empty : $" matching \"{Model.Term}\"")</span>
     </form>
 </div>
 
