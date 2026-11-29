@@ -20,6 +20,7 @@ namespace MediCare.Core.IRepository.IUnitOfWork
         IClinicDoctorRepository ClinicDoctorRepository { get; }
         IWorkingHourRepository WorkingHourRepository { get; }
         ISlotRepository SlotRepository { get; }
+        IDoctorTimeOffRepository DoctorTimeOffRepository { get; }
         IAppointmentRepository AppointmentRepository { get; }
         IPatientRepository PatientRepository { get; }
         ISpecializationRepository SpecializationRepository { get; }

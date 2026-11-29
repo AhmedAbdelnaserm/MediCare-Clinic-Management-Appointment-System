@@ -408,6 +408,141 @@ public class AccountController : Controller
         return RedirectToAction(nameof(VerifyEmail), new { email });
     }
 
+    // =========================
+    // Password reset (OTP)
+    // =========================
+
+    [AllowAnonymous]
+    [HttpGet]
+    public IActionResult ForgotPassword()
+    {
+        if (User.Identity?.IsAuthenticated == true)
+            return RedirectToRoleDashboard();
+
+        return View(new ForgotPasswordViewModel());
+    }
+
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model)
+    {
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var email = EmailVerificationService.NormalizeEmail(model.Email);
+
+        // The answer is always the same, so the form cannot be used to find
+        // out which emails have an account.
+        var user = await _userManager.FindByEmailAsync(email);
+
+        if (user != null)
+            await _emailVerification.SendCodeAsync(
+                email,
+                EmailVerificationService.PurposePasswordReset);
+
+        return RedirectToAction(nameof(ResetPassword), new { email });
+    }
+
+    [AllowAnonymous]
+    [HttpGet]
+    public async Task<IActionResult> ResetPassword(string? email = null)
+    {
+        if (User.Identity?.IsAuthenticated == true)
+            return RedirectToRoleDashboard();
+
+        if (string.IsNullOrWhiteSpace(email))
+            return RedirectToAction(nameof(ForgotPassword));
+
+        var model = new ResetPasswordViewModel
+        {
+            Email = email.Trim(),
+            ResendCooldownSeconds =
+                await _emailVerification.GetResendCooldownSecondsAsync(
+                    email,
+                    EmailVerificationService.PurposePasswordReset),
+            Info = TempData["ResetInfo"] as string,
+            Error = TempData["ResetError"] as string
+        };
+
+        return View(model);
+    }
+
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
+    {
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var email = EmailVerificationService.NormalizeEmail(model.Email);
+
+        var check = await _emailVerification.VerifyCodeAsync(
+            email,
+            EmailVerificationService.PurposePasswordReset,
+            model.Code);
+
+        if (!check.Success)
+        {
+            ModelState.AddModelError(string.Empty, check.Error ?? "The code is not correct.");
+            return View(model);
+        }
+
+        var user = await _userManager.FindByEmailAsync(email);
+
+        if (user == null)
+        {
+            // Should not happen (codes only go out for real accounts), but keep
+            // the answer identical either way.
+            TempData["ResetInfo"] = "If an account exists for this email, its password was reset.";
+            return RedirectToAction(nameof(Login));
+        }
+
+        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+        var reset = await _userManager.ResetPasswordAsync(user, token, model.NewPassword);
+
+        if (!reset.Succeeded)
+        {
+            foreach (var error in reset.Errors)
+                ModelState.AddModelError(string.Empty, error.Description);
+
+            return View(model);
+        }
+
+        // Entering the emailed code proves the inbox, so an unconfirmed
+        // account counts as confirmed from here.
+        if (!user.EmailConfirmed)
+        {
+            user.EmailConfirmed = true;
+            await _userManager.UpdateAsync(user);
+        }
+
+        TempData["ResetInfo"] = "Your password was reset. Sign in with the new one.";
+
+        return RedirectToAction(nameof(Login));
+    }
+
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResendPasswordResetCode(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            return RedirectToAction(nameof(ForgotPassword));
+
+        var send = await _emailVerification.SendCodeAsync(
+            email,
+            EmailVerificationService.PurposePasswordReset);
+
+        if (send.Success)
+            TempData["ResetInfo"] = "A new code was sent to your email.";
+        else
+            TempData["ResetError"] = send.Error;
+
+        return RedirectToAction(nameof(ResetPassword), new { email });
+    }
+
     /// <summary>Finds a walk-in patient row (no account yet) whose phone matches,
     /// comparing digits only so spacing and formats do not matter.</summary>
     private Patient? FindMatchingWalkIn(string? phoneNumber)

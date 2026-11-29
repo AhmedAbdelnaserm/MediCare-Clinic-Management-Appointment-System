@@ -41,6 +41,9 @@ public static class FrontendResolveServices
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddScoped<IEmailVerificationService, EmailVerificationService>();
+        services.AddScoped<IAppointmentEmailService, AppointmentEmailService>();
+        services.AddScoped<IDoctorTimeOffAppService, DoctorTimeOffAppService>();
+        services.AddHostedService<AppointmentReminderService>();
 
         return services;
     }

@@ -220,11 +220,20 @@ public class SlotGenerationAppService : BaseAppService, ISlotGenerationAppServic
             return plan;
         }
 
+        // Days the doctor is off never produce slots. Unbooked slots that
+        // already exist on those days fall out of "requested" below and get
+        // soft deleted by the reconciliation; booked ones stay untouched.
+        var leaveRanges = await UnitOfWork.DoctorTimeOffRepository
+            .GetCovering(clinicDoctor.DoctorId, from, to);
+
         // Times the working hours ask for, in order.
         var requested = new SortedSet<DateTime>();
 
         for (var date = from; date < to; date = date.AddDays(1))
         {
+            if (leaveRanges.Any(leave => leave.StartDate.Date <= date.Date && date.Date <= leave.EndDate.Date))
+                continue;
+
             foreach (var hour in workingHours.Where(hour => hour.DayOfWeek == date.DayOfWeek))
             {
                 var slotStart = date.Add(hour.StartTime.ToTimeSpan());

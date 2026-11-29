@@ -57,6 +57,7 @@ namespace MediCare.Infrastructure.Repository.UnitOfWork
         public IClinicDoctorRepository ClinicDoctorRepository => new ClinicDoctorRepository(AppDbContext);
         public IWorkingHourRepository WorkingHourRepository => new WorkingHourRepository(AppDbContext);
         public ISlotRepository SlotRepository => new SlotRepository(AppDbContext);
+        public IDoctorTimeOffRepository DoctorTimeOffRepository => new DoctorTimeOffRepository(AppDbContext);
         public IAppointmentRepository AppointmentRepository => new AppointmentRepository(AppDbContext);
         public IPatientRepository PatientRepository => new PatientRepository(AppDbContext);
         public ISpecializationRepository SpecializationRepository => new SpecializationRepository(AppDbContext);

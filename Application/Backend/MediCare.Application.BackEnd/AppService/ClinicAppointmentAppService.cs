@@ -228,6 +228,9 @@ public class ClinicAppointmentAppService : BaseAppService, IClinicAppointmentApp
         var day = (date ?? DateTime.Today).Date;
         var dayEnd = day.AddDays(1);
 
+        if (doctorId.HasValue && await IsDoctorOnLeave(doctorId.Value, day))
+            return response.GetSuccessResponse(new List<ClinicSlotDto>(), "This doctor is off on that day.");
+
         var slots = await UnitOfWork.SlotRepository.GetAvailableByClinicId(staff.ClinicId, day);
 
         var filtered = slots.Where(slot => slot.SlotDateTime < dayEnd);
@@ -285,6 +288,9 @@ public class ClinicAppointmentAppService : BaseAppService, IClinicAppointmentApp
         var duration = slot.ClinicDoctor?.ConsultationDurationMinutes ?? 30;
         var newStart = slot.SlotDateTime;
         var newEnd = newStart.AddMinutes(duration <= 0 ? 30 : duration);
+
+        if (await IsDoctorOnLeave(slot.ClinicDoctor?.DoctorId ?? 0, newStart.Date))
+            return response.GetErrorResponse("This doctor is off on that day. Pick another date.");
 
         var clash = await UnitOfWork.AppointmentRepository.GetWhereAsync(
             item => item.PatientId == patient.PatientId
@@ -496,6 +502,17 @@ public class ClinicAppointmentAppService : BaseAppService, IClinicAppointmentApp
         => int.TryParse(genderId, out var id) && Enum.IsDefined(typeof(GenderEnum), id)
             ? ((GenderEnum)id).ToString()
             : string.Empty;
+
+    /// <summary>True when the doctor has a saved leave row covering this day.</summary>
+    private async Task<bool> IsDoctorOnLeave(int doctorId, DateTime day)
+    {
+        if (doctorId <= default(int))
+            return false;
+
+        var leaves = await UnitOfWork.DoctorTimeOffRepository.GetCovering(doctorId, day, day);
+
+        return leaves.Count > 0;
+    }
 
     private static string DisplayName(string? fullName) =>
         string.IsNullOrWhiteSpace(fullName) ? "MediCare User" : fullName.Trim();
