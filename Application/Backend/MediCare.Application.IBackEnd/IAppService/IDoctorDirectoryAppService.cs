@@ -11,6 +11,12 @@ public interface IDoctorDirectoryAppService
     /// <summary>Search clinics by name, address or area.</summary>
     Task<ResponseDto<List<ClinicSearchResultDto>>> SearchClinics(string? term = null);
 
+    /// <summary>One doctor with their clinics, for the details page.</summary>
+    Task<ResponseDto<DoctorSearchResultDto>> GetDoctor(int doctorId);
+
+    /// <summary>One clinic with its active doctors, for the details page.</summary>
+    Task<ResponseDto<ClinicDetailsDto>> GetClinic(int clinicId);
+
     Task<ResponseDto<List<TextValueBindingResponseDto>>> GetSpecializations();
 
     Task<ResponseDto<List<TextValueBindingResponseDto>>> GetClinics();

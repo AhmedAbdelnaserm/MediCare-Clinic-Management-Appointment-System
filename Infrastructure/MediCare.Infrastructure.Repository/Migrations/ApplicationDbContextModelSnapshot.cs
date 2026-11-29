@@ -145,7 +145,7 @@ namespace MediCare.Infrastructure.Repository.Migrations
 
                     b.HasIndex("SlotId");
 
-                    b.ToTable("Appointments");
+                    b.ToTable("Appointments", (string)null);
                 });
 
             modelBuilder.Entity("MediCare.Core.Entity.Entity.Area", b =>
@@ -194,7 +194,7 @@ namespace MediCare.Infrastructure.Repository.Migrations
 
                     b.HasIndex("CityId");
 
-                    b.ToTable("Areas");
+                    b.ToTable("Areas", (string)null);
 
                     b.HasData(
                         new
@@ -4620,7 +4620,7 @@ namespace MediCare.Infrastructure.Repository.Migrations
 
                     b.HasKey("CityId");
 
-                    b.ToTable("Cities");
+                    b.ToTable("Cities", (string)null);
 
                     b.HasData(
                         new
@@ -4975,7 +4975,7 @@ namespace MediCare.Infrastructure.Repository.Migrations
 
                     b.HasIndex("AreaId");
 
-                    b.ToTable("Clinics");
+                    b.ToTable("Clinics", (string)null);
                 });
 
             modelBuilder.Entity("MediCare.Core.Entity.Entity.ClinicDoctor", b =>
@@ -5019,7 +5019,7 @@ namespace MediCare.Infrastructure.Repository.Migrations
 
                     b.HasIndex("DoctorId");
 
-                    b.ToTable("ClinicDoctors");
+                    b.ToTable("ClinicDoctors", (string)null);
                 });
 
             modelBuilder.Entity("MediCare.Core.Entity.Entity.ClinicStaff", b =>
@@ -5059,7 +5059,7 @@ namespace MediCare.Infrastructure.Repository.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("ClinicStaffs");
+                    b.ToTable("ClinicStaffs", (string)null);
                 });
 
             modelBuilder.Entity("MediCare.Core.Entity.Entity.Doctor", b =>
@@ -5124,7 +5124,7 @@ namespace MediCare.Infrastructure.Repository.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("Doctors");
+                    b.ToTable("Doctors", (string)null);
                 });
 
             modelBuilder.Entity("MediCare.Core.Entity.Entity.MedicalRecord", b =>
@@ -5178,7 +5178,7 @@ namespace MediCare.Infrastructure.Repository.Migrations
 
                     b.HasIndex("PatientId");
 
-                    b.ToTable("MedicalRecords");
+                    b.ToTable("MedicalRecords", (string)null);
                 });
 
             modelBuilder.Entity("MediCare.Core.Entity.Entity.Notification", b =>
@@ -5250,7 +5250,7 @@ namespace MediCare.Infrastructure.Repository.Migrations
 
                     b.HasIndex("UserId", "IsRead");
 
-                    b.ToTable("Notifications");
+                    b.ToTable("Notifications", (string)null);
                 });
 
             modelBuilder.Entity("MediCare.Core.Entity.Entity.Patient", b =>
@@ -5297,7 +5297,7 @@ namespace MediCare.Infrastructure.Repository.Migrations
                         .IsUnique()
                         .HasFilter("[UserId] IS NOT NULL");
 
-                    b.ToTable("Patients");
+                    b.ToTable("Patients", (string)null);
                 });
 
             modelBuilder.Entity("MediCare.Core.Entity.Entity.Prescription", b =>
@@ -5333,7 +5333,7 @@ namespace MediCare.Infrastructure.Repository.Migrations
 
                     b.HasIndex("MedicalRecordId");
 
-                    b.ToTable("Prescriptions");
+                    b.ToTable("Prescriptions", (string)null);
                 });
 
             modelBuilder.Entity("MediCare.Core.Entity.Entity.PrescriptionItem", b =>
@@ -5382,7 +5382,7 @@ namespace MediCare.Infrastructure.Repository.Migrations
 
                     b.HasIndex("PrescriptionId");
 
-                    b.ToTable("PrescriptionItems");
+                    b.ToTable("PrescriptionItems", (string)null);
                 });
 
             modelBuilder.Entity("MediCare.Core.Entity.Entity.Slot", b =>
@@ -5421,7 +5421,7 @@ namespace MediCare.Infrastructure.Repository.Migrations
 
                     b.HasIndex("ClinicDoctorId");
 
-                    b.ToTable("Slots");
+                    b.ToTable("Slots", (string)null);
                 });
 
             modelBuilder.Entity("MediCare.Core.Entity.Entity.Specialization", b =>
@@ -5465,7 +5465,7 @@ namespace MediCare.Infrastructure.Repository.Migrations
 
                     b.HasKey("SpecializationId");
 
-                    b.ToTable("Specializations");
+                    b.ToTable("Specializations", (string)null);
 
                     b.HasData(
                         new
@@ -6266,7 +6266,7 @@ namespace MediCare.Infrastructure.Repository.Migrations
 
                     b.HasIndex("MedicalRecordId");
 
-                    b.ToTable("UploadedAttachments");
+                    b.ToTable("UploadedAttachments", (string)null);
                 });
 
             modelBuilder.Entity("MediCare.Core.Entity.Entity.WorkingHour", b =>
@@ -6308,7 +6308,7 @@ namespace MediCare.Infrastructure.Repository.Migrations
 
                     b.HasIndex("ClinicDoctorId");
 
-                    b.ToTable("WorkingHours");
+                    b.ToTable("WorkingHours", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>

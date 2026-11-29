@@ -9,6 +9,9 @@ public interface IMedicalRecordAppService
     /// <summary>Records of one patient, used by a doctor who treated that patient.</summary>
     Task<ResponseDto<List<MedicalRecordDto>>> GetPatientRecords(int patientId);
 
+    /// <summary>Records the signed in doctor wrote, newest first.</summary>
+    Task<ResponseDto<List<MedicalRecordDto>>> GetMyDoctorRecords(string? term = null);
+
     /// <summary>Records of the signed in patient.</summary>
     Task<ResponseDto<List<MedicalRecordDto>>> GetMyPatientRecords();
 

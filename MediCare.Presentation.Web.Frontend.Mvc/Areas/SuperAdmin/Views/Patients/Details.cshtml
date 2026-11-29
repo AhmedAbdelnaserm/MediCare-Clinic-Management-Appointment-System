@@ -1,0 +1,53 @@
+@model SuperAdminPatientDto
+@{
+    ViewData["Title"] = "Patient Details";
+    ViewData["PageTitle"] = "Patient Details";
+    ViewData["PageIcon"] = "users";
+    ViewData["RoleLabel"] = "Platform Administrator";
+    var initials = string.Concat(Model.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0])).ToUpperInvariant();
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">@Model.Name</h1>
+        <p class="page-sub">Patient record</p>
+    </div>
+    <div class="page-head-right">
+        <a class="btn-ghost" asp-area="SuperAdmin" asp-controller="Patients" asp-action="Index">
+            @DashIcon.Render("arrow-right", 15) All patients
+        </a>
+    </div>
+</div>
+
+<section class="panel">
+    <div class="profile-head">
+        <span class="avatar">@initials</span>
+        <div>
+            <div class="row-title">@Model.Name</div>
+            <div class="cell-muted">@Model.Email</div>
+        </div>
+    </div>
+
+    <div class="detail-grid">
+        <div class="detail-item">
+            <div class="detail-label">Phone</div>
+            <div class="detail-value @(string.IsNullOrWhiteSpace(Model.Phone) ? "detail-value--muted" : "")">@(string.IsNullOrWhiteSpace(Model.Phone) ? "-" : Model.Phone)</div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-label">Gender</div>
+            <div class="detail-value @(string.IsNullOrWhiteSpace(Model.Gender) ? "detail-value--muted" : "")">@(string.IsNullOrWhiteSpace(Model.Gender) ? "-" : Model.Gender)</div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-label">Joined</div>
+            <div class="detail-value">@Model.JoinedAt.ToString("d MMM yyyy")</div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-label">Appointments</div>
+            <div class="detail-value">@Model.AppointmentCount</div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-label">Medical records</div>
+            <div class="detail-value">@Model.RecordCount</div>
+        </div>
+    </div>
+</section>

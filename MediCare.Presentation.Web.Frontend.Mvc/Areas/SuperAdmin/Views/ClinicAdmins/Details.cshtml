@@ -1,27 +1,74 @@
-﻿@model MediCare.Application.Identity.Dto.ClinicAdminDto.ClinicAdminDto
+@model MediCare.Application.Identity.Dto.ClinicAdminDto.ClinicAdminDto
 
 @{
     ViewData["Title"] = "Clinic Admin Details";
+    ViewData["PageTitle"] = "Clinic Admins";
+    ViewData["PageIcon"] = "shield";
+    ViewData["RoleLabel"] = "Platform Administrator";
+    var initials = string.IsNullOrWhiteSpace(Model.FullName) ? "CA" : Model.FullName.Trim()[..Math.Min(2, Model.FullName.Trim().Length)].ToUpperInvariant();
 }
 
-<h2 class="mb-4">Clinic Admin Details</h2>
+<div class="page-head">
+    <div>
+        <h1 class="page-title">@Model.FullName</h1>
+        <p class="page-sub">Clinic admin account details</p>
+    </div>
 
-<dl class="row">
-    <dt class="col-sm-3">Full Name</dt>
-    <dd class="col-sm-9">@Model.FullName</dd>
+    <div class="page-head-right">
+        <a class="btn-ghost" asp-action="Index">
+            @DashIcon.Render("arrow-right", 15)
+            Back to clinic admins
+        </a>
+        <a class="btn-primary" asp-action="Edit" asp-route-id="@Model.UserId">
+            @DashIcon.Render("settings", 15)
+            Edit
+        </a>
+    </div>
+</div>
 
-    <dt class="col-sm-3">Email</dt>
-    <dd class="col-sm-9">@Model.Email</dd>
+<section class="panel">
+    <div class="panel-head">
+        <div class="entity-head" style="gap:12px;">
+            <span class="avatar">@initials</span>
+            <div class="row-main">
+                <div class="entity-name">@Model.FullName</div>
+                <div class="entity-sub">@Model.Email</div>
+            </div>
+        </div>
 
-    <dt class="col-sm-3">Phone</dt>
-    <dd class="col-sm-9">@Model.PhoneNumber</dd>
+        <span class="badge badge--@(Model.IsActive ? "active" : "muted")">
+            @(Model.IsActive ? "Active" : "Inactive")
+        </span>
+    </div>
 
-    <dt class="col-sm-3">Clinic</dt>
-    <dd class="col-sm-9">@Model.ClinicName</dd>
-
-    <dt class="col-sm-3">Status</dt>
-    <dd class="col-sm-9">@(Model.IsActive ? "Active" : "Inactive")</dd>
-</dl>
-
-<a asp-action="Edit" asp-route-id="@Model.UserId" class="btn btn-warning">Edit</a>
-<a asp-action="Index" class="btn btn-secondary">Back</a>
+    <div class="detail-grid">
+        <div class="detail-item">
+            <span class="detail-label">Full name</span>
+            <span class="detail-value">@Model.FullName</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Email</span>
+            <span class="detail-value">@Model.Email</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Phone</span>
+            <span class="detail-value @(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "detail-value--muted" : "")">
+                @(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "-" : Model.PhoneNumber)
+            </span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Clinic</span>
+            <span class="detail-value @(string.IsNullOrWhiteSpace(Model.ClinicName) ? "detail-value--muted" : "")">
+                @(string.IsNullOrWhiteSpace(Model.ClinicName) ? "Not linked to a clinic" : Model.ClinicName)
+            </span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Status</span>
+            <span class="detail-value">@(Model.IsActive ? "Active" : "Inactive")</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Account id</span>
+            <span class="detail-value detail-value--muted">@Model.UserId</span>
+        </div>
+    </div>
+</section>

@@ -37,12 +37,16 @@ public class DoctorDirectoryAppService : BaseAppService, IDoctorDirectoryAppServ
     {
         var response = new ResponseDto<List<DoctorSearchResultDto>>();
 
-        var doctors = await UnitOfWork.DoctorRepository.GetDoctors("User,Specialization,ClinicDoctors.Clinic");
+        var doctors = await UnitOfWork.DoctorRepository.GetDoctors("User,Specialization,ClinicDoctors.Clinic.Area");
+        var cityNames = await GetCityNames();
 
         var normalizedTerm = Normalize(term);
 
+        // Doctors with no active clinic assignment stay hidden from patients.
         var results = doctors
-            .Where(doctor => Matches(doctor, normalizedTerm, specializationId, clinicId))
+            .Where(doctor => doctor.ClinicDoctors.Any(
+                clinicDoctor => clinicDoctor.IsActive && clinicDoctor.DeleteStatusId == NotDeleted))
+            .Where(doctor => Matches(doctor, normalizedTerm, specializationId, clinicId, cityNames))
             .Select(MapToDto)
             .OrderBy(doctor => doctor.DoctorName)
             .ToList();
@@ -55,17 +59,19 @@ public class DoctorDirectoryAppService : BaseAppService, IDoctorDirectoryAppServ
         var response = new ResponseDto<List<ClinicSearchResultDto>>();
 
         var clinics = await UnitOfWork.ClinicRepository.GetClinics("Area,ClinicDoctors");
+        var cityNames = await GetCityNames();
 
         var normalizedTerm = Normalize(term);
 
         var results = clinics
-            .Where(clinic => normalizedTerm == null || MatchesClinic(clinic, normalizedTerm))
+            .Where(clinic => normalizedTerm == null || MatchesClinic(clinic, normalizedTerm, cityNames))
             .Select(clinic => new ClinicSearchResultDto
             {
                 ClinicId = clinic.ClinicId,
                 Name = ClinicName(clinic),
                 Address = clinic.Address,
                 AreaName = clinic.Area == null ? string.Empty : AreaName(clinic.Area),
+                CityName = clinic.Area != null && cityNames.TryGetValue(clinic.Area.CityId, out var city) ? city : string.Empty,
                 PhoneNumber = clinic.PhoneNumber,
                 DoctorsCount = clinic.ClinicDoctors.Count(clinicDoctor => clinicDoctor.IsActive && clinicDoctor.DeleteStatusId == NotDeleted)
             })
@@ -73,6 +79,70 @@ public class DoctorDirectoryAppService : BaseAppService, IDoctorDirectoryAppServ
             .ToList();
 
         return response.GetSuccessResponse(results, Localization.GeneralSuccess);
+    }
+
+    public async Task<ResponseDto<DoctorSearchResultDto>> GetDoctor(int doctorId)
+    {
+        var response = new ResponseDto<DoctorSearchResultDto>();
+
+        var doctors = await UnitOfWork.DoctorRepository.GetWhereAsync(
+            doctor => doctor.DoctorId == doctorId && doctor.DeleteStatusId == NotDeleted,
+            "User,Specialization,ClinicDoctors.Clinic.Area");
+        var doctor = doctors.FirstOrDefault();
+
+        var hasActiveClinic = doctor?.ClinicDoctors.Any(
+            clinicDoctor => clinicDoctor.IsActive && clinicDoctor.DeleteStatusId == NotDeleted) == true;
+
+        if (doctor == null || !hasActiveClinic)
+        {
+            return response.GetErrorResponse("This doctor is not available.");
+        }
+
+        return response.GetSuccessResponse(MapToDto(doctor), Localization.GeneralSuccess);
+    }
+
+    public async Task<ResponseDto<ClinicDetailsDto>> GetClinic(int clinicId)
+    {
+        var response = new ResponseDto<ClinicDetailsDto>();
+
+        var clinics = await UnitOfWork.ClinicRepository.GetWhereAsync(
+            clinic => clinic.ClinicId == clinicId && clinic.DeleteStatusId == NotDeleted,
+            "Area,ClinicDoctors.Doctor.User,ClinicDoctors.Doctor.Specialization,ClinicDoctors.Clinic.Area");
+        var clinic = clinics.FirstOrDefault();
+        if (clinic == null)
+        {
+            return response.GetErrorResponse("Clinic not found.");
+        }
+
+        var cityNames = await GetCityNames();
+
+        var doctors = clinic.ClinicDoctors
+            .Where(clinicDoctor => clinicDoctor.IsActive && clinicDoctor.DeleteStatusId == NotDeleted)
+            .Select(clinicDoctor => clinicDoctor.Doctor)
+            .Where(doctor => doctor.DeleteStatusId == NotDeleted)
+            .Select(MapToDto)
+            .OrderBy(doctor => doctor.DoctorName)
+            .ToList();
+
+        return response.GetSuccessResponse(new ClinicDetailsDto
+        {
+            ClinicId = clinic.ClinicId,
+            Name = ClinicName(clinic),
+            Address = clinic.Address,
+            AreaName = clinic.Area == null ? string.Empty : AreaName(clinic.Area),
+            CityName = clinic.Area != null && cityNames.TryGetValue(clinic.Area.CityId, out var city) ? city : string.Empty,
+            PhoneNumber = clinic.PhoneNumber,
+            Doctors = doctors
+        }, Localization.GeneralSuccess);
+    }
+
+    private async Task<IReadOnlyDictionary<int, string>> GetCityNames()
+    {
+        var cities = await UnitOfWork.CityRepository.GetCities();
+
+        return cities.ToDictionary(
+            city => city.CityId,
+            city => string.IsNullOrWhiteSpace(city.EnName) ? city.ArName : city.EnName);
     }
 
     public async Task<ResponseDto<List<TextValueBindingResponseDto>>> GetSpecializations()
@@ -112,7 +182,12 @@ public class DoctorDirectoryAppService : BaseAppService, IDoctorDirectoryAppServ
         return response.GetSuccessResponse(result, Localization.GeneralSuccess);
     }
 
-    private static bool Matches(Doctor doctor, string? term, int? specializationId, int? clinicId)
+    private static bool Matches(
+        Doctor doctor,
+        string? term,
+        int? specializationId,
+        int? clinicId,
+        IReadOnlyDictionary<int, string> cityNames)
     {
         if (specializationId.HasValue && doctor.SpecializationId != specializationId.Value)
             return false;
@@ -145,10 +220,24 @@ public class DoctorDirectoryAppService : BaseAppService, IDoctorDirectoryAppServ
         }
 
         return clinicDoctors.Any(clinicDoctor =>
-            ClinicName(clinicDoctor.Clinic).ToLowerInvariant().Contains(term));
+        {
+            var clinic = clinicDoctor.Clinic;
+            if (clinic == null)
+                return false;
+
+            if (ClinicName(clinic).ToLowerInvariant().Contains(term))
+                return true;
+
+            if (clinic.Area != null && AreaName(clinic.Area).ToLowerInvariant().Contains(term))
+                return true;
+
+            return clinic.Area != null
+                && cityNames.TryGetValue(clinic.Area.CityId, out var cityName)
+                && cityName.ToLowerInvariant().Contains(term);
+        });
     }
 
-    private static bool MatchesClinic(Clinic clinic, string term)
+    private static bool MatchesClinic(Clinic clinic, string term, IReadOnlyDictionary<int, string> cityNames)
     {
         if ((clinic.EnName ?? string.Empty).ToLowerInvariant().Contains(term))
             return true;
@@ -178,10 +267,11 @@ public class DoctorDirectoryAppService : BaseAppService, IDoctorDirectoryAppServ
             DoctorDegree = doctor.DoctorDegree,
             ProfileImage = doctor.ProfileImage,
             ClinicIds = clinicDoctors.Select(clinicDoctor => clinicDoctor.ClinicId).Distinct().ToList(),
+            // Clinics and ClinicIds stay index-aligned (one name per clinic id).
             Clinics = clinicDoctors
-                .Select(clinicDoctor => ClinicName(clinicDoctor.Clinic))
+                .GroupBy(clinicDoctor => clinicDoctor.ClinicId)
+                .Select(group => ClinicName(group.First().Clinic))
                 .Where(name => !string.IsNullOrWhiteSpace(name))
-                .Distinct()
                 .ToList()
         };
     }

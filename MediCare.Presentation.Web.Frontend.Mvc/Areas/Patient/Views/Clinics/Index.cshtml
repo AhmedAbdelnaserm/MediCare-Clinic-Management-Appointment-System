@@ -1,0 +1,69 @@
+@model List<ClinicSearchResultDto>
+@{
+    ViewData["Title"] = "Clinics";
+    ViewData["PageTitle"] = "Clinics";
+    ViewData["PageIcon"] = "clinic";
+    ViewData["RoleLabel"] = "Patient";
+    var term = ViewBag.Term as string;
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Clinics</h1>
+        <p class="page-sub">Browse every clinic and see its doctors</p>
+    </div>
+</div>
+
+@if (ViewBag.Error is string error && !string.IsNullOrWhiteSpace(error))
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div><div class="row-title">@error</div></div>
+    </div>
+}
+
+<div class="toolbar">
+    <form class="filter-bar" method="get" asp-area="Patient" asp-controller="Clinics" asp-action="Index">
+        <div class="field">
+            <label for="q">Search</label>
+            <input class="input" id="q" name="q" value="@term" placeholder="Clinic name, area or city" />
+        </div>
+        <button type="submit" class="btn-ghost">@DashIcon.Render("search", 15) Search</button>
+    </form>
+</div>
+
+@if (Model.Count == 0)
+{
+    <section class="panel">
+        <div class="empty-state">
+            @DashIcon.Render("clinic", 22)
+            <span>@(string.IsNullOrWhiteSpace(term) ? "No clinics yet." : "No clinic matches this search.")</span>
+        </div>
+    </section>
+}
+else
+{
+    <div class="card-grid card-grid--2">
+        @foreach (var clinic in Model)
+        {
+            <a class="entity-card entity-card--link" asp-area="Patient" asp-controller="Clinics"
+               asp-action="Details" asp-route-id="@clinic.ClinicId"
+               data-searchable="@clinic.Name @clinic.AreaName @clinic.CityName @clinic.Address">
+                <div class="entity-head">
+                    <span class="stat-icon stat-icon--green">@DashIcon.Render("clinic", 18)</span>
+                    <div class="row-main">
+                        <div class="entity-name">@clinic.Name</div>
+                        <div class="entity-sub">
+                            @DashIcon.Render("map-pin", 12)
+                            @(string.IsNullOrWhiteSpace(clinic.AreaName) ? clinic.Address : $"{clinic.AreaName}{(string.IsNullOrWhiteSpace(clinic.CityName) ? "" : $", {clinic.CityName}")}")
+                        </div>
+                    </div>
+                </div>
+                <div class="entity-foot">
+                    <span class="badge badge--muted">@clinic.DoctorsCount doctor(s)</span>
+                    <span class="stat-link-hint">@DashIcon.Render("arrow-right", 14)</span>
+                </div>
+            </a>
+        }
+    </div>
+}

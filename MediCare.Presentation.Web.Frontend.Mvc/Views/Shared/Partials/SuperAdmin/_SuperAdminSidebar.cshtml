@@ -32,6 +32,24 @@
             </a>
         </li>
         <li>
+            <a class="@Active("Doctors")" asp-area="SuperAdmin" asp-controller="Doctors" asp-action="Index">
+                @DashIcon.Render("stethoscope", 18)
+                <span>Doctors</span>
+            </a>
+        </li>
+        <li>
+            <a class="@Active("Patients")" asp-area="SuperAdmin" asp-controller="Patients" asp-action="Index">
+                @DashIcon.Render("users", 18)
+                <span>Patients</span>
+            </a>
+        </li>
+        <li>
+            <a class="@Active("Appointments")" asp-area="SuperAdmin" asp-controller="Appointments" asp-action="Index">
+                @DashIcon.Render("calendar", 18)
+                <span>Appointments</span>
+            </a>
+        </li>
+        <li>
             <a class="@Active("ClinicAdmins")" asp-area="SuperAdmin" asp-controller="ClinicAdmins" asp-action="Index">
                 @DashIcon.Render("shield", 18)
                 <span>Clinic Admins</span>

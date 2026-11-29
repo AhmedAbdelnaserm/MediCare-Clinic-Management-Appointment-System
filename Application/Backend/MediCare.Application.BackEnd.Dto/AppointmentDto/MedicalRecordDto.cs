@@ -10,6 +10,8 @@ public class MedicalRecordDto
 
     public int DoctorId { get; set; }
 
+    public string PatientName { get; set; } = string.Empty;
+
     public DateTime CreatedAt { get; set; }
 
     public DateTime VisitAt { get; set; }

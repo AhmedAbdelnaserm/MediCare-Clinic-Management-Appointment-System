@@ -27,6 +27,8 @@ public static class FrontendResolveServices
         services.AddScoped<INotificationPublisher, NotificationPublisher>();
         services.AddScoped<IClinicAppointmentAppService, ClinicAppointmentAppService>();
         services.AddScoped<ISlotGenerationAppService, SlotGenerationAppService>();
+        services.AddScoped<ISuperAdminDirectoryAppService, SuperAdminDirectoryAppService>();
+        services.AddScoped<IPatientProfileAppService, PatientProfileAppService>();
 
         services.AddAutoMapper(
             cfg => { },

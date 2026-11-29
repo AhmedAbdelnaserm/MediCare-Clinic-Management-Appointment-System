@@ -16,9 +16,9 @@ public class DashboardController : Controller
         _dashboardService = dashboardService;
     }
 
-    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(int days = 30, CancellationToken cancellationToken = default)
     {
-        var model = await _dashboardService.GetSuperAdminAsync(cancellationToken);
+        var model = await _dashboardService.GetSuperAdminAsync(days, cancellationToken);
 
         return View(model);
     }

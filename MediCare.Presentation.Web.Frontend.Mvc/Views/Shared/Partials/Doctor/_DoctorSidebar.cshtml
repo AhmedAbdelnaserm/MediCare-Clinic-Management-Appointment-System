@@ -1,12 +1,21 @@
 @using MediCare.Presentation.Web.Frontend.Mvc.Helpers
 @{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
     var displayName = ViewData["DisplayName"] as string ?? "MediCare User";
     var roleLabel = ViewData["RoleLabel"] as string ?? "MediCare";
     var initials = ViewData["Initials"] as string ?? "MC";
 
     string Active(string name) =>
         string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty;
+
+    // One item per controller+action, so two links to the same controller
+    // never light up together.
+    string ActiveOn(string controllerName, string actionName) =>
+        string.Equals(controller, controllerName, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(action, actionName, StringComparison.OrdinalIgnoreCase)
+            ? "active"
+            : string.Empty;
 }
 
 <div class="brand">
@@ -38,13 +47,13 @@
             </a>
         </li>
         <li>
-            <a class="@Active("Patients")" asp-area="Doctor" asp-controller="Patients" asp-action="Index">
+            <a class="@ActiveOn("Patients", "Index")" asp-area="Doctor" asp-controller="Patients" asp-action="Index">
                 @DashIcon.Render("users", 18)
                 <span>My Patients</span>
             </a>
         </li>
         <li>
-            <a class="@Active("Patients")" asp-area="Doctor" asp-controller="Patients" asp-action="Index">
+            <a class="@Active("Records")" asp-area="Doctor" asp-controller="Records" asp-action="Index">
                 @DashIcon.Render("file-text", 18)
                 <span>Medical Records</span>
             </a>

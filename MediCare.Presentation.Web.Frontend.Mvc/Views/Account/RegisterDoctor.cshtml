@@ -1,90 +1,84 @@
-﻿@model MediCare.Presentation.Web.Frontend.Mvc.ViewModels.Account.RegisterDoctorViewModel
+@model MediCare.Presentation.Web.Frontend.Mvc.ViewModels.Account.RegisterDoctorViewModel
 
 @{
     ViewData["Title"] = "Doctor Registration";
 }
 
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-md-7">
-            <div class="card shadow-sm">
-                <div class="card-body p-4">
-                    <h2 class="text-center mb-4">Doctor Registration</h2>
+@section Styles {
+    <link rel="stylesheet" href="~/css/auth.css" />
+}
 
-                    <form asp-action="RegisterDoctor" method="post">
-                        <div asp-validation-summary="ModelOnly"
-                             class="text-danger mb-3"></div>
+<div class="container">
+    <div class="auth-shell">
+        <div class="auth-brand">
+            <span class="auth-brand-logo">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></svg>
+            </span>
+            <h1>MediCare for doctors</h1>
+            <p>Join the platform, get listed in clinic schedules, and manage your patients and records in one place.</p>
+            <ul class="auth-points">
+                <li><span class="auth-dot"></span> Reach patients across clinics</li>
+                <li><span class="auth-dot"></span> Your schedule, organized for you</li>
+                <li><span class="auth-dot"></span> Records and prescriptions in one file</li>
+            </ul>
+        </div>
 
-                        <div class="mb-3">
-                            <label asp-for="FullName" class="form-label"></label>
-                            <input asp-for="FullName" class="form-control" />
-                            <span asp-validation-for="FullName"
-                                  class="text-danger"></span>
-                        </div>
+        <div class="auth-panel">
+            <h2>Doctor registration</h2>
+            <p class="auth-sub">Create your professional account</p>
 
-                        <div class="mb-3">
-                            <label asp-for="Email" class="form-label"></label>
-                            <input asp-for="Email" class="form-control" />
-                            <span asp-validation-for="Email"
-                                  class="text-danger"></span>
-                        </div>
+            <form asp-action="RegisterDoctor" method="post">
+                <div asp-validation-summary="ModelOnly" class="auth-summary"></div>
 
-                        <div class="mb-3">
-                            <label asp-for="PhoneNumber" class="form-label"></label>
-                            <input asp-for="PhoneNumber" class="form-control" />
-                            <span asp-validation-for="PhoneNumber"
-                                  class="text-danger"></span>
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="SpecializationId"
-                                   class="form-label">Specialization</label>
-
-                            <select asp-for="SpecializationId"
-                                    asp-items="Model.Specializations"
-                                    class="form-select">
-                                <option value="">Select Specialization</option>
-                            </select>
-
-                            <span asp-validation-for="SpecializationId"
-                                  class="text-danger"></span>
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="DoctorDegree"
-                                   class="form-label"></label>
-                            <input asp-for="DoctorDegree"
-                                   class="form-control" />
-                            <span asp-validation-for="DoctorDegree"
-                                  class="text-danger"></span>
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="Password" class="form-label"></label>
-                            <input asp-for="Password" class="form-control" />
-                            <span asp-validation-for="Password"
-                                  class="text-danger"></span>
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="ConfirmPassword"
-                                   class="form-label"></label>
-                            <input asp-for="ConfirmPassword"
-                                   class="form-control" />
-                            <span asp-validation-for="ConfirmPassword"
-                                  class="text-danger"></span>
-                        </div>
-
-                        <button type="submit"
-                                class="btn btn-primary w-100">
-                            Create Doctor Account
-                        </button>
-                    </form>
-
-                    <div class="text-center mt-3">
-                        <a asp-action="Login">Already have an account? Login</a>
-                    </div>
+                <div class="auth-field">
+                    <label asp-for="FullName">Full name</label>
+                    <input asp-for="FullName" class="auth-input" placeholder="Dr. your name" />
+                    <span asp-validation-for="FullName" class="auth-error"></span>
                 </div>
+
+                <div class="auth-field">
+                    <label asp-for="Email">Email</label>
+                    <input asp-for="Email" class="auth-input" placeholder="name@example.com" />
+                    <span asp-validation-for="Email" class="auth-error"></span>
+                </div>
+
+                <div class="auth-field">
+                    <label asp-for="PhoneNumber">Phone number</label>
+                    <input asp-for="PhoneNumber" class="auth-input" placeholder="01xxxxxxxxx" />
+                    <span asp-validation-for="PhoneNumber" class="auth-error"></span>
+                </div>
+
+                <div class="auth-field">
+                    <label asp-for="SpecializationId">Specialization</label>
+                    <select asp-for="SpecializationId" asp-items="Model.Specializations" class="auth-input">
+                        <option value="">Select specialization</option>
+                    </select>
+                    <span asp-validation-for="SpecializationId" class="auth-error"></span>
+                </div>
+
+                <div class="auth-field">
+                    <label asp-for="DoctorDegree">Degree</label>
+                    <input asp-for="DoctorDegree" class="auth-input" placeholder="e.g. MD, MSc" />
+                    <span asp-validation-for="DoctorDegree" class="auth-error"></span>
+                </div>
+
+                <div class="auth-field">
+                    <label asp-for="Password">Password</label>
+                    <input asp-for="Password" class="auth-input" placeholder="At least 8 characters" />
+                    <span asp-validation-for="Password" class="auth-error"></span>
+                </div>
+
+                <div class="auth-field">
+                    <label asp-for="ConfirmPassword">Confirm password</label>
+                    <input asp-for="ConfirmPassword" class="auth-input" placeholder="Repeat your password" />
+                    <span asp-validation-for="ConfirmPassword" class="auth-error"></span>
+                </div>
+
+                <button type="submit" class="auth-btn">Create doctor account</button>
+            </form>
+
+            <div class="auth-alt">
+                <a asp-action="Login">Already have an account? Sign in</a>
             </div>
         </div>
     </div>

@@ -47,3 +47,60 @@
         });
     });
 })();
+
+    // ---- combobox: typeable input with a suggestion dropdown ----
+    document.querySelectorAll("[data-combo]").forEach(function (combo) {
+        var input = combo.querySelector("[data-combo-input]");
+        var value = combo.querySelector("[data-combo-value]");
+        var list = combo.querySelector("[data-combo-list]");
+
+        if (!input || !value || !list) {
+            return;
+        }
+
+        var items = Array.prototype.slice.call(list.querySelectorAll(".combo-item"));
+
+        function open() {
+            list.classList.add("combo-list--open");
+            filter("");
+        }
+
+        function close() {
+            list.classList.remove("combo-list--open");
+        }
+
+        function filter(term) {
+            var needle = term.trim().toLowerCase();
+
+            items.forEach(function (item) {
+                var name = (item.getAttribute("data-name") || "").toLowerCase();
+                item.style.display = !needle || name.indexOf(needle) !== -1 ? "" : "none";
+            });
+        }
+
+        input.addEventListener("focus", open);
+        input.addEventListener("input", function () {
+            value.value = "";
+            filter(input.value);
+            list.classList.add("combo-list--open");
+        });
+
+        items.forEach(function (item) {
+            item.addEventListener("mousedown", function (event) {
+                event.preventDefault();
+                value.value = item.getAttribute("data-id") || "";
+                input.value = item.getAttribute("data-name") || "";
+                close();
+            });
+        });
+
+        input.addEventListener("blur", function () {
+            window.setTimeout(close, 120);
+        });
+
+        document.addEventListener("click", function (event) {
+            if (!combo.contains(event.target)) {
+                close();
+            }
+        });
+    });

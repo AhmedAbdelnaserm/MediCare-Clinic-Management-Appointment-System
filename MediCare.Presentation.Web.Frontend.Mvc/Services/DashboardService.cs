@@ -33,11 +33,19 @@ public class DashboardService : IDashboardService
     // =====================================================================
     // Super admin
     // =====================================================================
-    public async Task<SuperAdminDashboardViewModel> GetSuperAdminAsync(CancellationToken cancellationToken = default)
+    public async Task<SuperAdminDashboardViewModel> GetSuperAdminAsync(int days = 30, CancellationToken cancellationToken = default)
     {
+        days = days is 90 or 365 ? days : 30;
+
         var model = new SuperAdminDashboardViewModel
         {
-            RangeLabel = "Last 30 Days"
+            Days = days,
+            RangeLabel = days switch
+            {
+                90 => "Last 90 Days",
+                365 => "Last 12 Months",
+                _ => "Last 30 Days"
+            }
         };
 
         var clinicsCount = await _db.Clinics.CountAsync(c => c.DeleteStatusId == NotDeleted, cancellationToken);
@@ -47,14 +55,14 @@ public class DashboardService : IDashboardService
 
         model.Stats = new List<DashboardStatViewModel>
         {
-            new() { Label = "Clinics", Value = clinicsCount.ToString("N0", CultureInfo.InvariantCulture), Icon = "clinic", Tone = "violet" },
-            new() { Label = "Doctors", Value = doctorsCount.ToString("N0", CultureInfo.InvariantCulture), Icon = "stethoscope", Tone = "blue" },
-            new() { Label = "Patients", Value = patientsCount.ToString("N0", CultureInfo.InvariantCulture), Icon = "users", Tone = "green" },
-            new() { Label = "Appointments", Value = appointmentsCount.ToString("N0", CultureInfo.InvariantCulture), Icon = "calendar", Tone = "orange" }
+            new() { Label = "Clinics", Value = clinicsCount.ToString("N0", CultureInfo.InvariantCulture), Icon = "clinic", Tone = "violet", LinkUrl = "/SuperAdmin/Clinics" },
+            new() { Label = "Doctors", Value = doctorsCount.ToString("N0", CultureInfo.InvariantCulture), Icon = "stethoscope", Tone = "blue", LinkUrl = "/SuperAdmin/Doctors" },
+            new() { Label = "Patients", Value = patientsCount.ToString("N0", CultureInfo.InvariantCulture), Icon = "users", Tone = "green", LinkUrl = "/SuperAdmin/Patients" },
+            new() { Label = "Appointments", Value = appointmentsCount.ToString("N0", CultureInfo.InvariantCulture), Icon = "calendar", Tone = "orange", LinkUrl = "/SuperAdmin/Appointments" }
         };
 
-        // ---- trend (last 30 days) ----
-        var from = DateTime.Today.AddDays(-29);
+        // ---- trend (selected window) ----
+        var from = DateTime.Today.AddDays(-(days - 1));
         var to = DateTime.Today.AddDays(1);
 
         var starts = await _db.Appointments
@@ -66,7 +74,7 @@ public class DashboardService : IDashboardService
             .GroupBy(date => date.Date)
             .ToDictionary(group => group.Key, group => group.Count());
 
-        model.Trend = Enumerable.Range(0, 30)
+        model.Trend = Enumerable.Range(0, days)
             .Select(offset =>
             {
                 var day = from.AddDays(offset);

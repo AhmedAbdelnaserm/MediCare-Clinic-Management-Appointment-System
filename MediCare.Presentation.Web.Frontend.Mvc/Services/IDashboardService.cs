@@ -5,7 +5,7 @@ namespace MediCare.Presentation.Web.Frontend.Mvc.Services;
 
 public interface IDashboardService
 {
-    Task<SuperAdminDashboardViewModel> GetSuperAdminAsync(CancellationToken cancellationToken = default);
+    Task<SuperAdminDashboardViewModel> GetSuperAdminAsync(int days = 30, CancellationToken cancellationToken = default);
 
     Task<ClinicAdminDashboardViewModel> GetClinicAdminAsync(string? userId, CancellationToken cancellationToken = default);
 

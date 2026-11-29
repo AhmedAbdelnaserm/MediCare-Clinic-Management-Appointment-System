@@ -14,18 +14,25 @@
     </div>
 
     <div class="page-head-right">
-        <span class="chip">
+        <form method="get" asp-area="SuperAdmin" asp-controller="Dashboard" asp-action="Index" class="range-picker">
             @DashIcon.Render("calendar", 15)
-            @Model.RangeLabel
-            @DashIcon.Render("chevron-right", 14)
-        </span>
+            <select name="days" class="range-select" onchange="this.form.submit()" aria-label="Dashboard range">
+                <option value="30" selected="@(Model.Days == 30)">Last 30 days</option>
+                <option value="90" selected="@(Model.Days == 90)">Last 90 days</option>
+                <option value="365" selected="@(Model.Days == 365)">Last 12 months</option>
+            </select>
+        </form>
     </div>
 </div>
 
 <div class="stat-grid">
     @foreach (var stat in Model.Stats)
     {
-        <div class="stat-card">
+        var tag = string.IsNullOrWhiteSpace(stat.LinkUrl) ? "div" : "a";
+        var href = string.IsNullOrWhiteSpace(stat.LinkUrl) ? "" : $" href=\"{stat.LinkUrl}\"";
+        var css = string.IsNullOrWhiteSpace(stat.LinkUrl) ? "stat-card" : "stat-card stat-card--link";
+
+        @:<@tag class="@css"@Html.Raw(href)>
             <span class="stat-icon stat-icon--@stat.Tone">
                 @DashIcon.Render(stat.Icon, 20)
             </span>
@@ -40,7 +47,11 @@
                     </div>
                 }
             </div>
-        </div>
+            @if (!string.IsNullOrWhiteSpace(stat.LinkUrl))
+            {
+                <span class="stat-link-hint">@DashIcon.Render("arrow-right", 14)</span>
+            }
+        @:</@tag>
     }
 </div>
 
@@ -61,7 +72,7 @@
         {
             <div class="empty-state">
                 @DashIcon.Render("bar-chart", 22)
-                <span>No appointments booked in the last 30 days yet.</span>
+                <span>No appointments booked in this range yet.</span>
             </div>
         }
     </section>

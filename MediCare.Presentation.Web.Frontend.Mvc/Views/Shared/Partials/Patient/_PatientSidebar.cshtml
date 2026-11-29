@@ -26,6 +26,12 @@
             </a>
         </li>
         <li>
+            <a class="@Active("Clinics")" asp-area="Patient" asp-controller="Clinics" asp-action="Index">
+                @DashIcon.Render("clinic", 18)
+                <span>Clinics</span>
+            </a>
+        </li>
+        <li>
             <a class="@Active("Appointments")" asp-area="Patient" asp-controller="Appointments" asp-action="Index">
                 @DashIcon.Render("calendar", 18)
                 <span>My Appointments</span>
@@ -38,10 +44,10 @@
             </a>
         </li>
         <li>
-            <span class="side-link is-soon" title="Coming soon">
+            <a class="@Active("Profile")" asp-area="Patient" asp-controller="Profile" asp-action="Index">
                 @DashIcon.Render("user", 18)
                 <span>My Profile</span>
-            </span>
+            </a>
         </li>
     </ul>
 </nav>

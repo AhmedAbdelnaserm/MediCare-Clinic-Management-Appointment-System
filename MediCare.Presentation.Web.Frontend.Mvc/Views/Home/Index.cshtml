@@ -1,8 +1,36 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    ViewData["Title"] = "Welcome";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+@section Styles {
+    <link rel="stylesheet" href="~/css/auth.css" />
+}
+
+<div class="container">
+    <div class="landing-hero">
+        <span class="landing-hero-logo">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></svg>
+        </span>
+        <h1>MediCare</h1>
+        <p>One platform for clinics, doctors and patients: find the right doctor, book your visit, and keep your medical records in one safe place.</p>
+        <div class="landing-actions">
+            <a class="landing-btn landing-btn--primary" asp-controller="Account" asp-action="Login">Sign in</a>
+            <a class="landing-btn landing-btn--ghost" asp-controller="Account" asp-action="RegisterPatient">Create a patient account</a>
+        </div>
+    </div>
+
+    <div class="landing-features">
+        <div class="landing-feature">
+            <h3>For patients</h3>
+            <p>Search doctors by specialty, clinic, city or area, book appointments, and follow your medical records after every visit.</p>
+        </div>
+        <div class="landing-feature">
+            <h3>For doctors</h3>
+            <p>Your schedule, your patients and their records in one dashboard. Write visit reports and prescriptions in minutes.</p>
+        </div>
+        <div class="landing-feature">
+            <h3>For clinics</h3>
+            <p>Manage doctors, schedules and appointments for the whole clinic from a single, clear control panel.</p>
+        </div>
+    </div>
 </div>

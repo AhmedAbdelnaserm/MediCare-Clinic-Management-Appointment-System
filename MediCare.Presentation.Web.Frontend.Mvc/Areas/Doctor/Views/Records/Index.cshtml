@@ -1,0 +1,100 @@
+@model DoctorRecordsViewModel
+@{
+    ViewData["Title"] = "Medical Records";
+    ViewData["PageTitle"] = "Medical Records";
+    ViewData["PageIcon"] = "file-text";
+    ViewData["RoleLabel"] = "Doctor";
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Medical Records</h1>
+        <p class="page-sub">Every record you wrote for your patients</p>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div>
+            <div class="row-title">@Model.Error</div>
+        </div>
+    </div>
+}
+
+<div class="toolbar">
+    <form class="filter-bar" method="get" asp-area="Doctor" asp-controller="Records" asp-action="Index">
+        <div class="field">
+            <label for="term">Search</label>
+            <input class="input" id="term" name="term" value="@Model.Term" placeholder="Patient or diagnosis" />
+        </div>
+        <button type="submit" class="btn-ghost">@DashIcon.Render("search", 15) Search</button>
+    </form>
+</div>
+
+<section class="panel">
+    @if (Model.Records.Count == 0)
+    {
+        <div class="empty-state">
+            @DashIcon.Render("file-text", 22)
+            <span>@(string.IsNullOrWhiteSpace(Model.Term)
+                ? "No records yet. Records you write for a visit show up here."
+                : "No record matches this search.")</span>
+        </div>
+    }
+    else
+    {
+        <table class="dash-table">
+            <thead>
+                <tr>
+                    <th>Visit</th>
+                    <th>Patient</th>
+                    <th>Diagnosis</th>
+                    <th>Clinic</th>
+                    <th>Prescription</th>
+                    <th>Files</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var record in Model.Records)
+                {
+                    <tr data-searchable="@record.PatientName @record.Diagnosis @record.ClinicName">
+                        <td class="cell-strong">@record.VisitAt.ToString("ddd d MMM yyyy")</td>
+                        <td>@record.PatientName</td>
+                        <td>@record.Diagnosis</td>
+                        <td>@(string.IsNullOrWhiteSpace(record.ClinicName) ? "-" : record.ClinicName)</td>
+                        <td>
+                            @if (record.PrescriptionItems.Count > 0)
+                            {
+                                <span class="badge badge--confirmed">@record.PrescriptionItems.Count item(s)</span>
+                            }
+                            else
+                            {
+                                <span class="cell-muted">None</span>
+                            }
+                        </td>
+                        <td>
+                            @if (record.Attachments.Count > 0)
+                            {
+                                <span class="badge badge--muted">@record.Attachments.Count file(s)</span>
+                            }
+                            else
+                            {
+                                <span class="cell-muted">None</span>
+                            }
+                        </td>
+                        <td>
+                            <a class="btn-ghost btn-xs" asp-area="Doctor" asp-controller="Patients"
+                               asp-action="Details" asp-route-id="@record.PatientId">
+                                @DashIcon.Render("file-text", 13)
+                                Patient file
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>

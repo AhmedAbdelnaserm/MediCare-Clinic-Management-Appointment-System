@@ -77,6 +77,34 @@ public class MedicalRecordAppService : BaseAppService, IMedicalRecordAppService
         return response.GetSuccessResponse(await MapList(records), Localization.GeneralSuccess);
     }
 
+    public async Task<ResponseDto<List<MedicalRecordDto>>> GetMyDoctorRecords(string? term = null)
+    {
+        var response = new ResponseDto<List<MedicalRecordDto>>();
+
+        var doctor = await GetCurrentDoctor();
+
+        if (doctor == null)
+            return response.GetErrorResponse("Doctor profile was not found for the current user.");
+
+        var records = await UnitOfWork.MedicalRecordRepository.GetWhereAsync(
+            record => record.DoctorId == doctor.DoctorId && record.DeleteStatusId == NotDeleted,
+            "Doctor.User,Doctor.Specialization,Patient.User,Appointment.Slot.ClinicDoctor.Clinic,Prescriptions");
+
+        var list = await MapList(records);
+
+        var normalized = string.IsNullOrWhiteSpace(term) ? null : term.Trim().ToLowerInvariant();
+
+        if (normalized != null)
+        {
+            list = list
+                .Where(record => record.PatientName.ToLowerInvariant().Contains(normalized)
+                                 || record.Diagnosis.ToLowerInvariant().Contains(normalized))
+                .ToList();
+        }
+
+        return response.GetSuccessResponse(list, Localization.GeneralSuccess);
+    }
+
     public async Task<ResponseDto<List<MedicalRecordDto>>> GetMyPatientRecords()
     {
         var response = new ResponseDto<List<MedicalRecordDto>>();
@@ -390,6 +418,9 @@ public class MedicalRecordAppService : BaseAppService, IMedicalRecordAppService
             AppointmentId = record.AppointmentId,
             PatientId = record.PatientId,
             DoctorId = record.DoctorId,
+            PatientName = string.IsNullOrWhiteSpace(record.Patient?.User?.FullName)
+                ? string.Empty
+                : record.Patient!.User!.FullName!.Trim(),
             CreatedAt = record.CreationTime,
             VisitAt = record.Appointment?.StartAt ?? record.CreationTime,
             DoctorName = string.IsNullOrWhiteSpace(doctor?.User?.FullName) ? "MediCare Doctor" : doctor!.User!.FullName!.Trim(),

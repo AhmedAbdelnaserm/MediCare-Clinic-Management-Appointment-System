@@ -581,6 +581,72 @@ body.dash {
     color: var(--muted-2);
 }
 
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 28px;
+}
+
+.detail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.detail-label {
+    font-size: 10.5px;
+    letter-spacing: .4px;
+    text-transform: uppercase;
+    color: var(--muted-2);
+    font-weight: 700;
+}
+
+.detail-value {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink);
+    word-break: break-word;
+}
+
+.detail-value--muted {
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.row-actions {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+}
+
+.btn-xs {
+    padding: 5px 10px;
+    font-size: 11.5px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 18px;
+}
+
+.form-grid .field--wide {
+    grid-column: 1 / -1;
+}
+
+.field-error {
+    font-size: 11.5px;
+    color: #dc2626;
+}
+
+.form-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+}
+
 .cell-muted {
     font-size: 11.5px;
     color: var(--muted-2);
@@ -1767,3 +1833,84 @@ a.quick-card {
     color: #dc2626;
     cursor: pointer;
 }
+
+/* Range picker on dashboards */
+.range-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+  background: var(--card, #fff);
+  color: var(--muted, #64748b);
+}
+
+.range-select {
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: var(--text, #0f172a);
+  cursor: pointer;
+  outline: none;
+}
+
+.stat-card--link {
+  text-decoration: none;
+  color: inherit;
+  position: relative;
+  transition: box-shadow .15s ease, transform .15s ease;
+}
+
+.stat-card--link:hover {
+  box-shadow: 0 4px 14px rgba(15, 23, 42, .10);
+  transform: translateY(-1px);
+}
+
+.stat-link-hint {
+  margin-left: auto;
+  color: var(--muted, #64748b);
+  display: inline-flex;
+}
+/* Combobox */
+.combo { position: relative; }
+
+.combo-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  background: var(--card, #fff);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, .12);
+  display: none;
+  z-index: 40;
+}
+
+.combo-list--open { display: block; }
+
+.combo-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 9px 12px;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: var(--text, #0f172a);
+  cursor: pointer;
+}
+
+.combo-item:hover { background: rgba(15, 23, 42, .05); }
+
+/* Clickable entity card */
+.entity-card--link { text-decoration: none; color: inherit; display: block; }
+.entity-card--link:hover { box-shadow: 0 4px 14px rgba(15, 23, 42, .10); }
+
+.chip--link { text-decoration: none; color: inherit; }
+.chip--link:hover { background: rgba(15, 23, 42, .06); }
+
+.detail-item--wide { grid-column: 1 / -1; }

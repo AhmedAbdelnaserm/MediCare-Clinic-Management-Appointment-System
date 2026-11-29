@@ -38,25 +38,37 @@
         </div>
 
         <div class="field">
-            <label for="specializationId">Specialization</label>
-            <select class="select" id="specializationId" name="specializationId">
-                <option value="">All specializations</option>
-                @foreach (var specialization in Model.Specializations)
-                {
-                    <option value="@specialization.Id" selected="@(Model.SpecializationId == specialization.Id)">@specialization.Name</option>
-                }
-            </select>
+            <label for="specializationName">Specialization</label>
+            <div class="combo" data-combo>
+                <input class="input" id="specializationName" autocomplete="off" data-combo-input
+                       placeholder="All specializations"
+                       value="@(Model.Specializations.FirstOrDefault(x => x.Id == Model.SpecializationId)?.Name)" />
+                <input type="hidden" name="specializationId" value="@Model.SpecializationId" data-combo-value />
+                <div class="combo-list" data-combo-list>
+                    <button type="button" class="combo-item" data-id="" data-name="">All specializations</button>
+                    @foreach (var specialization in Model.Specializations)
+                    {
+                        <button type="button" class="combo-item" data-id="@specialization.Id" data-name="@specialization.Name">@specialization.Name</button>
+                    }
+                </div>
+            </div>
         </div>
 
         <div class="field">
-            <label for="clinicId">Clinic</label>
-            <select class="select" id="clinicId" name="clinicId">
-                <option value="">All clinics</option>
-                @foreach (var clinic in Model.Clinics)
-                {
-                    <option value="@clinic.Id" selected="@(Model.ClinicId == clinic.Id)">@clinic.Name</option>
-                }
-            </select>
+            <label for="clinicName">Clinic</label>
+            <div class="combo" data-combo>
+                <input class="input" id="clinicName" autocomplete="off" data-combo-input
+                       placeholder="All clinics"
+                       value="@(Model.Clinics.FirstOrDefault(x => x.Id == Model.ClinicId)?.Name)" />
+                <input type="hidden" name="clinicId" value="@Model.ClinicId" data-combo-value />
+                <div class="combo-list" data-combo-list>
+                    <button type="button" class="combo-item" data-id="" data-name="">All clinics</button>
+                    @foreach (var clinic in Model.Clinics)
+                    {
+                        <button type="button" class="combo-item" data-id="@clinic.Id" data-name="@clinic.Name">@clinic.Name</button>
+                    }
+                </div>
+            </div>
         </div>
 
         <button type="submit" class="btn-primary">
@@ -98,7 +110,10 @@
                         <div class="entity-head">
                             <span class="avatar avatar--lg">@Initials(doctor.DoctorName)</span>
                             <div class="row-main">
-                                <div class="entity-name">@DoctorTitle(doctor.DoctorName)</div>
+                                <div class="entity-name">
+                                    <a class="entity-link" asp-area="Patient" asp-controller="Doctors"
+                                       asp-action="Details" asp-route-id="@doctor.DoctorId">@DoctorTitle(doctor.DoctorName)</a>
+                                </div>
                                 <div class="entity-sub">@doctor.SpecializationName</div>
                             </div>
                         </div>
@@ -106,9 +121,10 @@
                         @if (doctor.Clinics.Count > 0)
                         {
                             <div class="chip-row">
-                                @foreach (var clinic in doctor.Clinics)
+                                @foreach (var (name, id) in doctor.Clinics.Zip(doctor.ClinicIds))
                                 {
-                                    <span class="chip-soft">@DashIcon.Render("clinic", 12) @clinic</span>
+                                    <a class="chip-soft chip--link" asp-area="Patient" asp-controller="Clinics"
+                                       asp-action="Details" asp-route-id="@id">@DashIcon.Render("clinic", 12) @name</a>
                                 }
                             </div>
                         }
@@ -147,7 +163,9 @@
             <div class="row-list">
                 @foreach (var clinic in Model.ClinicResults)
                 {
-                    <div class="row-item" data-searchable="@clinic.Name @clinic.AreaName @clinic.Address">
+                    <a class="row-item row-item--link" asp-area="Patient" asp-controller="Clinics"
+                       asp-action="Details" asp-route-id="@clinic.ClinicId"
+                       data-searchable="@clinic.Name @clinic.AreaName @clinic.CityName @clinic.Address">
                         <span class="stat-icon stat-icon--green">@DashIcon.Render("clinic", 17)</span>
                         <div class="row-main">
                             <div class="row-title">@clinic.Name</div>
@@ -156,7 +174,7 @@
                             </div>
                         </div>
                         <span class="badge badge--muted">@clinic.DoctorsCount doctor(s)</span>
-                    </div>
+                    </a>
                 }
             </div>
         }

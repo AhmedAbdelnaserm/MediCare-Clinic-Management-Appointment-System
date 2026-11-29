@@ -1,0 +1,79 @@
+@model SuperAdminAppointmentDto
+@{
+    ViewData["Title"] = "Appointment Details";
+    ViewData["PageTitle"] = "Appointment Details";
+    ViewData["PageIcon"] = "calendar";
+    ViewData["RoleLabel"] = "Platform Administrator";
+    var badgeClass = Model.StatusName switch
+    {
+        "Confirmed" => "badge--confirmed",
+        "Completed" => "badge--completed",
+        "Cancelled" => "badge--cancelled",
+        "NoShow" => "badge--noshow",
+        _ => "badge--progress"
+    };
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Appointment #@Model.AppointmentId</h1>
+        <p class="page-sub">@Model.StartAt.ToString("ddd d MMM yyyy, h:mm tt")</p>
+    </div>
+    <div class="page-head-right">
+        <a class="btn-ghost" asp-area="SuperAdmin" asp-controller="Appointments" asp-action="Index">
+            @DashIcon.Render("arrow-right", 15) All appointments
+        </a>
+    </div>
+</div>
+
+<section class="panel">
+    <div class="detail-grid">
+        <div class="detail-item">
+            <div class="detail-label">Patient</div>
+            <div class="detail-value">@Model.PatientName</div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-label">Doctor</div>
+            <div class="detail-value">@Model.DoctorName</div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-label">Specialization</div>
+            <div class="detail-value">@Model.SpecializationName</div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-label">Clinic</div>
+            <div class="detail-value @(string.IsNullOrWhiteSpace(Model.ClinicName) ? "detail-value--muted" : "")">@(string.IsNullOrWhiteSpace(Model.ClinicName) ? "-" : Model.ClinicName)</div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-label">Starts</div>
+            <div class="detail-value">@Model.StartAt.ToString("ddd d MMM yyyy, h:mm tt")</div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-label">Ends</div>
+            <div class="detail-value">@Model.EndAt.ToString("h:mm tt")</div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-label">Status</div>
+            <div class="detail-value"><span class="badge @badgeClass">@Model.StatusName</span></div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-label">Booked on</div>
+            <div class="detail-value">@Model.BookedAt.ToString("d MMM yyyy")</div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-label">Medical record</div>
+            <div class="detail-value">@(Model.HasMedicalRecord ? "Written" : "Not written yet")</div>
+        </div>
+        @if (Model.CancelledAtUtc.HasValue)
+        {
+            <div class="detail-item">
+                <div class="detail-label">Cancelled at</div>
+                <div class="detail-value">@Model.CancelledAtUtc.Value.ToLocalTime().ToString("d MMM yyyy, h:mm tt")</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Cancellation reason</div>
+                <div class="detail-value @(string.IsNullOrWhiteSpace(Model.CancellationReason) ? "detail-value--muted" : "")">@(string.IsNullOrWhiteSpace(Model.CancellationReason) ? "-" : Model.CancellationReason)</div>
+            </div>
+        }
+    </div>
+</section>

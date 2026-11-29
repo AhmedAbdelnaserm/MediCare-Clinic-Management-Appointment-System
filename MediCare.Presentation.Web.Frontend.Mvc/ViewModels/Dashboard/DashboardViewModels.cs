@@ -14,6 +14,9 @@ public class DashboardStatViewModel
     /// <summary>violet | blue | green | orange | red</summary>
     public string Tone { get; set; } = "violet";
 
+    /// <summary>Optional management screen this card links to.</summary>
+    public string? LinkUrl { get; set; }
+
     public string? DeltaText { get; set; }
 
     public bool DeltaUp { get; set; }
@@ -103,6 +106,9 @@ public class SuperAdminDashboardViewModel
     public string RoleLabel { get; set; } = "Platform Administrator";
 
     public string RangeLabel { get; set; } = "Last 30 Days";
+
+    /// <summary>Selected trend window in days (30, 90 or 365).</summary>
+    public int Days { get; set; } = 30;
 
     public List<DashboardStatViewModel> Stats { get; set; } = new();
 

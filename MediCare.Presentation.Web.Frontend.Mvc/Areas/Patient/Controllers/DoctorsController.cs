@@ -49,4 +49,17 @@ public class DoctorsController : Controller
 
         return View(model);
     }
+
+    public async Task<IActionResult> Details(int id)
+    {
+        var response = await _directoryService.GetDoctor(id);
+
+        if (response.Code != ResultStatusEnum.Success || response.Data == null)
+        {
+            TempData["Error"] = response.Message;
+            return RedirectToAction(nameof(Index));
+        }
+
+        return View(response.Data);
+    }
 }

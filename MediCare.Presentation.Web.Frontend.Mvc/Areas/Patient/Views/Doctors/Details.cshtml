@@ -1,0 +1,61 @@
+@model DoctorSearchResultDto
+@{
+    ViewData["Title"] = Model.DoctorName;
+    ViewData["PageTitle"] = Model.DoctorName;
+    ViewData["PageIcon"] = "stethoscope";
+    ViewData["RoleLabel"] = "Patient";
+    var parts = Model.DoctorName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var initials = parts.Length == 0 ? "MC" : string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    var title = Model.DoctorName.StartsWith("Dr", StringComparison.OrdinalIgnoreCase) ? Model.DoctorName : $"Dr. {Model.DoctorName}";
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">@title</h1>
+        <p class="page-sub">@Model.SpecializationName</p>
+    </div>
+    <div class="page-head-right">
+        <a class="btn-ghost" asp-area="Patient" asp-controller="Doctors" asp-action="Index">
+            @DashIcon.Render("arrow-right", 15) Find a doctor
+        </a>
+    </div>
+</div>
+
+<section class="panel">
+    <div class="profile-head">
+        <span class="avatar avatar--lg">@initials</span>
+        <div>
+            <div class="row-title">@title</div>
+            <div class="cell-muted">@Model.SpecializationName</div>
+        </div>
+    </div>
+
+    <div class="detail-grid">
+        <div class="detail-item">
+            <div class="detail-label">Specialization</div>
+            <div class="detail-value">@Model.SpecializationName</div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-label">Degree</div>
+            <div class="detail-value @(string.IsNullOrWhiteSpace(Model.DoctorDegree) ? "detail-value--muted" : "")">@(string.IsNullOrWhiteSpace(Model.DoctorDegree) ? "-" : Model.DoctorDegree)</div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-label">Consultation fee</div>
+            <div class="detail-value">@Model.ConsultationFee.ToString("0.##") EGP / visit</div>
+        </div>
+        <div class="detail-item detail-item--wide">
+            <div class="detail-label">Clinics</div>
+            <div class="detail-value">
+                @foreach (var (name, id) in Model.Clinics.Zip(Model.ClinicIds))
+                {
+                    <a class="chip chip--link" asp-area="Patient" asp-controller="Clinics"
+                       asp-action="Details" asp-route-id="@id">@DashIcon.Render("clinic", 12) @name</a>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <span class="btn-primary is-soon" title="Booking screen is coming soon">Book an appointment</span>
+    </div>
+</section>

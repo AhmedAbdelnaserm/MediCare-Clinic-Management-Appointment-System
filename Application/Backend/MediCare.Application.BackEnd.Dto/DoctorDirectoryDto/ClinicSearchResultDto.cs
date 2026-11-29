@@ -10,6 +10,8 @@ public class ClinicSearchResultDto
 
     public string AreaName { get; set; } = string.Empty;
 
+    public string CityName { get; set; } = string.Empty;
+
     public string? PhoneNumber { get; set; }
 
     public int DoctorsCount { get; set; }

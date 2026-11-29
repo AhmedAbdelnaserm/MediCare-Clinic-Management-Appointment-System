@@ -1,0 +1,87 @@
+@model ClinicDetailsDto
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["PageTitle"] = Model.Name;
+    ViewData["PageIcon"] = "clinic";
+    ViewData["RoleLabel"] = "Patient";
+
+    string Initials(string name)
+    {
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).ToList();
+        return parts.Count == 0 ? "MC" : string.Concat(parts.Select(part => char.ToUpperInvariant(part[0])));
+    }
+
+    string DoctorTitle(string name) =>
+        name.StartsWith("Dr", StringComparison.OrdinalIgnoreCase) ? name : $"Dr. {name}";
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">@Model.Name</h1>
+        <p class="page-sub">@Model.AreaName@(string.IsNullOrWhiteSpace(Model.CityName) ? "" : $", {Model.CityName}")</p>
+    </div>
+    <div class="page-head-right">
+        <a class="btn-ghost" asp-area="Patient" asp-controller="Clinics" asp-action="Index">
+            @DashIcon.Render("arrow-right", 15) All clinics
+        </a>
+    </div>
+</div>
+
+<section class="panel mb-3">
+    <div class="detail-grid">
+        <div class="detail-item">
+            <div class="detail-label">Address</div>
+            <div class="detail-value @(string.IsNullOrWhiteSpace(Model.Address) ? "detail-value--muted" : "")">@(string.IsNullOrWhiteSpace(Model.Address) ? "-" : Model.Address)</div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-label">Area</div>
+            <div class="detail-value">@Model.AreaName@(string.IsNullOrWhiteSpace(Model.CityName) ? "" : $", {Model.CityName}")</div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-label">Phone</div>
+            <div class="detail-value @(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "detail-value--muted" : "")">@(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "-" : Model.PhoneNumber)</div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-label">Doctors</div>
+            <div class="detail-value">@Model.Doctors.Count</div>
+        </div>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-head">
+        <h2 class="panel-title">Doctors at this clinic</h2>
+        <span class="panel-link">@Model.Doctors.Count doctor(s)</span>
+    </div>
+
+    @if (Model.Doctors.Count == 0)
+    {
+        <div class="empty-state">
+            @DashIcon.Render("stethoscope", 22)
+            <span>No doctors at this clinic yet.</span>
+        </div>
+    }
+    else
+    {
+        <div class="card-grid card-grid--2">
+            @foreach (var doctor in Model.Doctors)
+            {
+                <a class="entity-card entity-card--link" asp-area="Patient" asp-controller="Doctors"
+                   asp-action="Details" asp-route-id="@doctor.DoctorId"
+                   data-searchable="@doctor.DoctorName @doctor.SpecializationName">
+                    <div class="entity-head">
+                        <span class="avatar avatar--lg">@Initials(doctor.DoctorName)</span>
+                        <div class="row-main">
+                            <div class="entity-name">@DoctorTitle(doctor.DoctorName)</div>
+                            <div class="entity-sub">@doctor.SpecializationName</div>
+                        </div>
+                    </div>
+                    <div class="entity-foot">
+                        <div class="entity-fee">@doctor.ConsultationFee.ToString("0.##") <span>EGP / visit</span></div>
+                        <span class="stat-link-hint">@DashIcon.Render("arrow-right", 14)</span>
+                    </div>
+                </a>
+            }
+        </div>
+    }
+</section>
