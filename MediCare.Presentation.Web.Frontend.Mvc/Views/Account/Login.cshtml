@@ -27,6 +27,11 @@
             <h2>Welcome back</h2>
             <p class="auth-sub">Sign in to your account to continue</p>
 
+            @if (ViewData["Info"] is string info && !string.IsNullOrWhiteSpace(info))
+            {
+                <div class="auth-summary auth-summary--info">@info</div>
+            }
+
             <form asp-controller="Account" asp-action="Login" method="post">
                 <input type="hidden" asp-for="ReturnUrl" />
 
@@ -53,6 +58,7 @@
             </form>
 
             <div class="auth-alt">
+                <p><a asp-controller="Account" asp-action="ForgotPassword">Forgot your password?</a></p>
                 <p>New patient? <a asp-controller="Account" asp-action="RegisterPatient">Create a patient account</a></p>
                 <p>Doctor? <a asp-controller="Account" asp-action="RegisterDoctor">Register as a doctor</a></p>
             </div>

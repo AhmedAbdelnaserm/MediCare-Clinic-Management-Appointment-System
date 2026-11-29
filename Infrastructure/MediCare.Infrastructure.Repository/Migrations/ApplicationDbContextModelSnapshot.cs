@@ -131,6 +131,9 @@ namespace MediCare.Infrastructure.Repository.Migrations
                     b.Property<int>("PatientId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("ReminderSentAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("SlotId")
                         .HasColumnType("int");
 
@@ -5127,6 +5130,49 @@ namespace MediCare.Infrastructure.Repository.Migrations
                     b.ToTable("Doctors");
                 });
 
+            modelBuilder.Entity("MediCare.Core.Entity.Entity.DoctorTimeOff", b =>
+                {
+                    b.Property<int>("DoctorTimeOffId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DoctorTimeOffId"));
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatorUserId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("DeleteStatusId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DoctorId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("LastModificationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LastModifierUserId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("DoctorTimeOffId");
+
+                    b.HasIndex("DoctorId");
+
+                    b.ToTable("DoctorTimeOffs");
+                });
+
             modelBuilder.Entity("MediCare.Core.Entity.Entity.EmailVerificationCode", b =>
                 {
                     b.Property<int>("EmailVerificationCodeId")
@@ -6609,6 +6655,17 @@ namespace MediCare.Infrastructure.Repository.Migrations
                     b.Navigation("Specialization");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("MediCare.Core.Entity.Entity.DoctorTimeOff", b =>
+                {
+                    b.HasOne("MediCare.Core.Entity.Entity.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Doctor");
                 });
 
             modelBuilder.Entity("MediCare.Core.Entity.Entity.MedicalRecord", b =>

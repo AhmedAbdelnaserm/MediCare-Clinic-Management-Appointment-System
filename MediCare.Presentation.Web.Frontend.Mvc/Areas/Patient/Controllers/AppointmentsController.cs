@@ -1,5 +1,6 @@
 using MediCare.Common.Enum;
 using MediCare.IApplication.BackEnd.IAppService;
+using MediCare.Presentation.Web.Frontend.Mvc.Services;
 using MediCare.Presentation.Web.Frontend.Mvc.ViewModels.Patient;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,13 +15,16 @@ public class AppointmentsController : Controller
 
     private readonly IAppointmentAppService _appointmentService;
     private readonly IDoctorDirectoryAppService _directoryService;
+    private readonly IAppointmentEmailService _appointmentEmails;
 
     public AppointmentsController(
         IAppointmentAppService appointmentService,
-        IDoctorDirectoryAppService directoryService)
+        IDoctorDirectoryAppService directoryService,
+        IAppointmentEmailService appointmentEmails)
     {
         _appointmentService = appointmentService;
         _directoryService = directoryService;
+        _appointmentEmails = appointmentEmails;
     }
 
     public async Task<IActionResult> Index(string? scope = null)
@@ -90,6 +94,8 @@ public class AppointmentsController : Controller
             return View(model);
         }
 
+        await _appointmentEmails.SendBookingConfirmationAsync(response.Data.AppointmentId);
+
         TempData["Success"] = "Your appointment was booked.";
         return RedirectToAction(nameof(Details), new { id = response.Data.AppointmentId });
     }
@@ -129,6 +135,8 @@ public class AppointmentsController : Controller
             return View(model);
         }
 
+        await _appointmentEmails.SendRescheduleNoticeAsync(id);
+
         TempData["Success"] = "Your appointment was rescheduled.";
         return RedirectToAction(nameof(Details), new { id });
     }
@@ -159,6 +167,9 @@ public class AppointmentsController : Controller
         var slots = await _appointmentService.GetMyBookableSlots(doctorId, model.ClinicId, model.Date);
 
         if (slots.Code != ResultStatusEnum.Success)
+            model.Error = slots.Message;
+        else if ((slots.Data == null || slots.Data.Count == 0)
+                 && slots.Message?.Contains("off on that day") == true)
             model.Error = slots.Message;
         else
             model.Slots = slots.Data ?? new();
@@ -198,6 +209,9 @@ public class AppointmentsController : Controller
         var slots = await _appointmentService.GetMyBookableSlots(appointment.DoctorId, null, model.Date);
 
         if (slots.Code != ResultStatusEnum.Success)
+            model.Error = slots.Message;
+        else if ((slots.Data == null || slots.Data.Count == 0)
+                 && slots.Message?.Contains("off on that day") == true)
             model.Error = slots.Message;
         else
             model.Slots = slots.Data ?? new();

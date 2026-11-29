@@ -27,5 +27,13 @@ namespace MediCare.Presentation.Web.Frontend.Mvc.Controllers
         {
             return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
         }
+
+        // Friendly page for 404 and other status codes (UseStatusCodePagesWithReExecute).
+        [Route("/Home/StatusCode")]
+        public IActionResult StatusCode(int code)
+        {
+            ViewData["Code"] = code;
+            return View();
+        }
     }
 }

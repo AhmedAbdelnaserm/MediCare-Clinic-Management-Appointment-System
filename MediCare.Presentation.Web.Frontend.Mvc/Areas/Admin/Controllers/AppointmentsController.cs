@@ -1,5 +1,6 @@
 using MediCare.Common.Enum;
 using MediCare.IApplication.BackEnd.IAppService;
+using MediCare.Presentation.Web.Frontend.Mvc.Services;
 using MediCare.Presentation.Web.Frontend.Mvc.ViewModels.Admin;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,13 +13,16 @@ public class AppointmentsController : Controller
 {
     private readonly IClinicAppointmentAppService _clinicAppointments;
     private readonly IClinicDoctorAppService _clinicDoctors;
+    private readonly IAppointmentEmailService _appointmentEmails;
 
     public AppointmentsController(
         IClinicAppointmentAppService clinicAppointments,
-        IClinicDoctorAppService clinicDoctors)
+        IClinicDoctorAppService clinicDoctors,
+        IAppointmentEmailService appointmentEmails)
     {
         _clinicAppointments = clinicAppointments;
         _clinicDoctors = clinicDoctors;
+        _appointmentEmails = appointmentEmails;
     }
 
     public async Task<IActionResult> Index(string? scope = null, int? statusId = null, string? term = null)
@@ -125,6 +129,9 @@ public class AppointmentsController : Controller
             return View(form);
         }
 
+        if (response.Data != null)
+            await _appointmentEmails.SendBookingConfirmationAsync(response.Data.AppointmentId);
+
         TempData["ClinicNotice"] = response.Message;
 
         return RedirectToAction(nameof(Index), new { scope = "upcoming" });
@@ -135,6 +142,9 @@ public class AppointmentsController : Controller
     public async Task<IActionResult> Cancel(int id, string? reason = null)
     {
         var response = await _clinicAppointments.CancelAppointment(id, reason);
+
+        if (response.Code == ResultStatusEnum.Success)
+            await _appointmentEmails.SendCancellationNoticeAsync(id, reason);
 
         TempData["ClinicNotice"] = response.Message;
 
@@ -165,6 +175,9 @@ public class AppointmentsController : Controller
 
         var slots = await _clinicAppointments.GetBookableSlots(model.DoctorId, model.Date);
         model.Slots = slots.Data ?? new();
+
+        if (model.Slots.Count == 0 && slots.Message?.Contains("off on that day") == true)
+            model.Error ??= slots.Message;
 
         if (model.Error == null && doctors.Code != ResultStatusEnum.Success)
             model.Error = doctors.Message;

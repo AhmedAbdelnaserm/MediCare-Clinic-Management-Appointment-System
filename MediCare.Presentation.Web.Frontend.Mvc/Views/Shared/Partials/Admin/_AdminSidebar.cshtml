@@ -38,6 +38,12 @@
             </a>
         </li>
         <li>
+            <a class="@Active("DoctorTimeOff")" asp-area="Admin" asp-controller="DoctorTimeOff" asp-action="Index">
+                @DashIcon.Render("calendar-x", 18)
+                <span>Doctor Time Off</span>
+            </a>
+        </li>
+        <li>
             <a class="@Active("Patients")" asp-area="Admin" asp-controller="Patients" asp-action="Index">
                 @DashIcon.Render("users", 18)
                 <span>Patients</span>

@@ -1,0 +1,138 @@
+@model AdminTimeOffViewModel
+@{
+    ViewData["Title"] = "Doctor Time Off";
+    ViewData["PageTitle"] = "Doctor Time Off";
+    ViewData["PageIcon"] = "calendar-x";
+    ViewData["RoleLabel"] = "Clinic Admin";
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Doctor Time Off</h1>
+        <p class="page-sub">Vacations and days off. Leave days make no slots and take no bookings; existing bookings are cancelled and patients notified.</p>
+    </div>
+</div>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--green">@DashIcon.Render("check", 20)</span>
+        <div>
+            <div class="row-title">@success</div>
+        </div>
+    </div>
+}
+
+@if (TempData["Error"] is string failure)
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div>
+            <div class="row-title">@failure</div>
+        </div>
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div>
+            <div class="row-title">@Model.Error</div>
+        </div>
+    </div>
+}
+
+<section class="panel">
+    <div class="panel-head">
+        <div>
+            <h2 class="panel-title">Add time off</h2>
+            <p class="panel-sub">Both days count. Slots on leave days are removed and cannot be booked.</p>
+        </div>
+    </div>
+
+    <form method="post" asp-area="Admin" asp-controller="DoctorTimeOff" asp-action="Create" class="filter-bar">
+        <div class="field">
+            <label for="doctorId">Doctor</label>
+            <select class="select" id="doctorId" name="DoctorId" required>
+                <option value="">Choose a doctor</option>
+                @foreach (var doctor in Model.Doctors)
+                {
+                    <option value="@doctor.DoctorId" selected="@(Model.DoctorId == doctor.DoctorId)">
+                        @doctor.Name
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="startDate">First day</label>
+            <input class="select" type="date" id="startDate" name="StartDate"
+                   value="@Model.StartDate.ToString("yyyy-MM-dd")"
+                   min="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+        </div>
+        <div class="field">
+            <label for="endDate">Last day</label>
+            <input class="select" type="date" id="endDate" name="EndDate"
+                   value="@Model.EndDate.ToString("yyyy-MM-dd")"
+                   min="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+        </div>
+        <div class="field">
+            <label for="reason">Reason (optional)</label>
+            <input class="select" type="text" id="reason" name="Reason" value="@Model.Reason"
+                   maxlength="300" placeholder="Vacation, conference..." />
+        </div>
+        <button type="submit" class="btn-primary">@DashIcon.Render("calendar-x", 15) Save time off</button>
+    </form>
+</section>
+
+<section class="panel">
+    <div class="panel-head">
+        <div>
+            <h2 class="panel-title">Saved time off</h2>
+            <p class="panel-sub">Removing a leave does not reopen its slots by itself; run slot generation afterwards.</p>
+        </div>
+    </div>
+
+    @if (Model.TimeOff.Count == 0)
+    {
+        <div class="empty-state">
+            @DashIcon.Render("calendar-x", 22)
+            <span>No time off saved yet.</span>
+        </div>
+    }
+    else
+    {
+        <table class="dash-table">
+            <thead>
+                <tr>
+                    <th>Doctor</th>
+                    <th>Specialization</th>
+                    <th>First day</th>
+                    <th>Last day</th>
+                    <th>Reason</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.TimeOff)
+                {
+                    <tr>
+                        <td class="cell-strong">@item.DoctorName</td>
+                        <td>@item.SpecializationName</td>
+                        <td>@item.StartDate.ToString("ddd d MMM yyyy")</td>
+                        <td>@item.EndDate.ToString("ddd d MMM yyyy")</td>
+                        <td>@(string.IsNullOrWhiteSpace(item.Reason) ? "—" : item.Reason)</td>
+                        <td>
+                            <form method="post" asp-area="Admin" asp-controller="DoctorTimeOff" asp-action="Delete"
+                                  asp-route-id="@item.DoctorTimeOffId"
+                                  onsubmit="return confirm('Remove this time off? Slots on these days stay closed until you run slot generation.');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn-ghost">@DashIcon.Render("x", 15) Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>

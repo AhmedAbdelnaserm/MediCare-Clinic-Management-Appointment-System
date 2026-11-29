@@ -22,6 +22,10 @@ public class Appointment : BaseEntity
     public int AppointmentStatusId { get; set; } = 1;
 
     public DateTime? CancelledAtUtc { get; set; }
+
+    /// <summary>Set when the reminder email for this appointment went out,
+    /// so the reminder service never sends it twice.</summary>
+    public DateTime? ReminderSentAtUtc { get; set; }
     public string? CancellationReason { get; set; }
 
     /// <summary>Every version of the visit's record. The current one has IsCurrent = true;

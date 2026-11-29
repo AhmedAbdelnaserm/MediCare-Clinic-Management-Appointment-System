@@ -122,6 +122,9 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
         var from = day <= DateTime.Today ? DateTime.Now : day;
         var dayEnd = day.AddDays(1);
 
+        if (await IsDoctorOnLeave(doctorId, day))
+            return response.GetSuccessResponse(new List<ClinicSlotDto>(), "This doctor is off on that day.");
+
         var slots = await UnitOfWork.SlotRepository.GetWhereAsync(
             slot => slot.ClinicDoctor.DoctorId == doctorId
                     && slot.ClinicDoctor.IsActive
@@ -182,6 +185,9 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
         var duration = slot.ClinicDoctor?.ConsultationDurationMinutes ?? 30;
         var newStart = slot.SlotDateTime;
         var newEnd = newStart.AddMinutes(duration <= 0 ? 30 : duration);
+
+        if (await IsDoctorOnLeave(slot.ClinicDoctor?.DoctorId ?? 0, newStart.Date))
+            return response.GetErrorResponse("This doctor is off on that day. Pick another date.");
 
         // Overlap in either direction counts: a visit that starts during another
         // one, or one that is still running when the new one starts.
@@ -291,6 +297,9 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
         var duration = newSlot.ClinicDoctor?.ConsultationDurationMinutes ?? 30;
         var newStart = newSlot.SlotDateTime;
         var newEnd = newStart.AddMinutes(duration <= 0 ? 30 : duration);
+
+        if (await IsDoctorOnLeave(newSlot.ClinicDoctor?.DoctorId ?? 0, newStart.Date))
+            return response.GetErrorResponse("This doctor is off on that day. Pick another date.");
 
         var clash = await UnitOfWork.AppointmentRepository.GetWhereAsync(
             item => item.PatientId == patient.PatientId
@@ -525,6 +534,17 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
         => int.TryParse(genderId, out var id) && Enum.IsDefined(typeof(GenderEnum), id)
             ? ((GenderEnum)id).ToString()
             : string.Empty;
+
+    /// <summary>True when the doctor has a saved leave row covering this day.</summary>
+    private async Task<bool> IsDoctorOnLeave(int doctorId, DateTime day)
+    {
+        if (doctorId <= default(int))
+            return false;
+
+        var leaves = await UnitOfWork.DoctorTimeOffRepository.GetCovering(doctorId, day, day);
+
+        return leaves.Count > 0;
+    }
 
     private static string DisplayName(string? fullName) =>
         string.IsNullOrWhiteSpace(fullName) ? "MediCare User" : fullName.Trim();

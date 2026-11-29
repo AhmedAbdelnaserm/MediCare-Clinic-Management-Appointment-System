@@ -117,6 +117,7 @@ public class EmailVerificationService : IEmailVerificationService
     public const int MaxFailedAttempts = 5;
 
     public const string PurposeRegistration = "Registration";
+    public const string PurposePasswordReset = "PasswordReset";
 
     private readonly ApplicationDbContext _context;
     private readonly IEmailSender _emailSender;
@@ -177,11 +178,15 @@ public class EmailVerificationService : IEmailVerificationService
 
         await _context.SaveChangesAsync();
 
-        var sent = await _emailSender.SendAsync(
-            email,
-            "Your MediCare verification code",
-            $"Your MediCare verification code is: {plainCode}\n\n" +
-            $"It is valid for {CodeLifetimeMinutes} minutes. If you did not create this account, ignore this email.");
+        var (subject, body) = purpose == PurposePasswordReset
+            ? ("Your MediCare password reset code",
+               $"Your MediCare password reset code is: {plainCode}\n\n" +
+               $"It is valid for {CodeLifetimeMinutes} minutes. If you did not ask to reset your password, ignore this email; your password stays as it is.")
+            : ("Your MediCare verification code",
+               $"Your MediCare verification code is: {plainCode}\n\n" +
+               $"It is valid for {CodeLifetimeMinutes} minutes. If you did not create this account, ignore this email.");
+
+        var sent = await _emailSender.SendAsync(email, subject, body);
 
         if (!sent)
             return new EmailSendResult(false, "The email could not be sent. Check the SMTP settings and try again.", 0);
