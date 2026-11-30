@@ -1,4 +1,6 @@
 using MediCare.Common.Enum;
+using MediCare.Common.Interface;
+using MediCare.Presentation.Web.Frontend.Mvc.Helpers;
 using MediCare.IApplication.BackEnd.IAppService;
 using MediCare.Presentation.Web.Frontend.Mvc.ViewModels.Patient;
 using Microsoft.AspNetCore.Authorization;
@@ -12,9 +14,28 @@ public class DoctorsController : Controller
 {
     private readonly IDoctorDirectoryAppService _directoryService;
 
-    public DoctorsController(IDoctorDirectoryAppService directoryService)
+    private readonly IDoctorProfileAppService _doctorProfile;
+    private readonly IFileStorageService _fileStorage;
+
+    public DoctorsController(
+        IDoctorDirectoryAppService directoryService,
+        IDoctorProfileAppService doctorProfile,
+        IFileStorageService fileStorage)
     {
         _directoryService = directoryService;
+        _doctorProfile = doctorProfile;
+        _fileStorage = fileStorage;
+    }
+
+    /// <summary>Photo of a bookable doctor; only signed-in patients can load it.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Photo(int id)
+    {
+        var key = await _doctorProfile.GetPublicPhotoKey(id);
+        if (key == null)
+            return NotFound();
+
+        return PhotoResult.From(this, _fileStorage, key);
     }
 
     public async Task<IActionResult> Index(string? q = null, int? specializationId = null, int? clinicId = null)

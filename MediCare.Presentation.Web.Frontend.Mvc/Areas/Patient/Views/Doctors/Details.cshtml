@@ -23,12 +23,20 @@
 
 <section class="panel">
     <div class="profile-head">
-        <span class="avatar avatar--lg">@initials</span>
+        <span class="avatar avatar--xl">@initials@if (!string.IsNullOrWhiteSpace(Model.ProfileImage)){<img src="@Url.Action("Photo", "Doctors", new { area = "Patient", id = Model.DoctorId })" alt="" onerror="this.remove()" />}</span>
         <div>
             <div class="row-title">@title</div>
             <div class="cell-muted">@Model.SpecializationName</div>
         </div>
     </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Bio))
+    {
+        <div class="detail-item detail-item--wide mb-3">
+            <div class="detail-label">About</div>
+            <p class="doc-bio">@Model.Bio</p>
+        </div>
+    }
 
     <div class="detail-grid">
         <div class="detail-item">

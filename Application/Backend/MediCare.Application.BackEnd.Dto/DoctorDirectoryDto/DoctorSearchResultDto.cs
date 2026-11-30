@@ -16,6 +16,8 @@ public class DoctorSearchResultDto
 
     public string? ProfileImage { get; set; }
 
+    public string? Bio { get; set; }
+
     public List<int> ClinicIds { get; set; } = new();
 
     public List<string> Clinics { get; set; } = new();

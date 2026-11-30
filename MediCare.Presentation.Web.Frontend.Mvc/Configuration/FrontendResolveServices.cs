@@ -29,6 +29,7 @@ public static class FrontendResolveServices
         services.AddScoped<ISlotGenerationAppService, SlotGenerationAppService>();
         services.AddScoped<ISuperAdminDirectoryAppService, SuperAdminDirectoryAppService>();
         services.AddScoped<IPatientProfileAppService, PatientProfileAppService>();
+        services.AddScoped<IDoctorProfileAppService, DoctorProfileAppService>();
 
         services.AddAutoMapper(
             cfg => { },

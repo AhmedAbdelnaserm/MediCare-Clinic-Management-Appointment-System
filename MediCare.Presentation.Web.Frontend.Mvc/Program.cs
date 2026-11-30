@@ -32,6 +32,10 @@ if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("DemoSee
 
     await MediCare.Presentation.Web.Frontend.Mvc.Services.DemoDataSeeder
         .SeedAsync(demoScope.ServiceProvider, demoLogger);
+
+    // More clinics, admins and doctors for testing. Idempotent.
+    await MediCare.Presentation.Web.Frontend.Mvc.Services.DemoDataExtras
+        .SeedAsync(demoScope.ServiceProvider, demoLogger);
 }
 
 if (!app.Environment.IsDevelopment())

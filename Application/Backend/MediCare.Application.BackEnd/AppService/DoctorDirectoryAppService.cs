@@ -266,6 +266,7 @@ public class DoctorDirectoryAppService : BaseAppService, IDoctorDirectoryAppServ
             ConsultationFee = doctor.ConsultationFee,
             DoctorDegree = doctor.DoctorDegree,
             ProfileImage = doctor.ProfileImage,
+            Bio = string.IsNullOrWhiteSpace(doctor.EnDescription) ? null : doctor.EnDescription.Trim(),
             ClinicIds = clinicDoctors.Select(clinicDoctor => clinicDoctor.ClinicId).Distinct().ToList(),
             // Clinics and ClinicIds stay index-aligned (one name per clinic id).
             Clinics = clinicDoctors

@@ -1,0 +1,84 @@
+@model MediCare.Application.BackEnd.Dto.DoctorDto.DoctorProfileDto
+@{
+    ViewData["Title"] = "My Profile";
+    ViewData["PageTitle"] = "My Profile";
+    ViewData["PageIcon"] = "user";
+    ViewData["RoleLabel"] = "Doctor";
+    var parts = (Model.DoctorName ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var initials = parts.Length == 0 ? "MC" : string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">My Profile</h1>
+        <p class="page-sub">What patients see when they find you</p>
+    </div>
+</div>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--green">@DashIcon.Render("check", 20)</span>
+        <div><div class="row-title">@success</div></div>
+    </div>
+}
+
+@if ((TempData["Error"] as string ?? ViewBag.Error as string) is string error && !string.IsNullOrWhiteSpace(error))
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div><div class="row-title">@error</div></div>
+    </div>
+}
+
+<section class="panel mb-3">
+    <div class="panel-head"><h2 class="panel-title">Photo</h2></div>
+    <div class="photo-edit">
+        <span class="avatar">@initials@if (Model.HasPhoto){<img src="@Url.Action("Photo", "Profile", new { area = "Doctor", v = DateTime.UtcNow.Ticks })" alt="" onerror="this.remove()" />}</span>
+        <div>
+            <form method="post" enctype="multipart/form-data" asp-area="Doctor" asp-controller="Profile" asp-action="UploadPhoto">
+                @Html.AntiForgeryToken()
+                <input class="input" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required />
+                <button type="submit" class="btn-primary">@DashIcon.Render("check", 16) Upload</button>
+            </form>
+            <p class="cell-muted mt-2 mb-2">JPG, PNG or WEBP, up to 2 MB.</p>
+            @if (Model.HasPhoto)
+            {
+                <form method="post" asp-area="Doctor" asp-controller="Profile" asp-action="RemovePhoto"
+                      onsubmit="return confirm('Remove your photo?');">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn-ghost">Remove photo</button>
+                </form>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="panel mb-3">
+    <div class="panel-head"><h2 class="panel-title">About you</h2></div>
+    <form method="post" asp-area="Doctor" asp-controller="Profile" asp-action="SaveBio">
+        @Html.AntiForgeryToken()
+        <div class="form-grid form-grid--1">
+            <div class="field">
+                <label for="bio">Short bio</label>
+                <textarea class="input" id="bio" name="bio" rows="6" maxlength="1000"
+                          placeholder="Your experience, focus areas, languages...">@Model.Bio</textarea>
+                <div class="char-count"><span id="bioCount">0</span> / 1000</div>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn-primary">@DashIcon.Render("check", 16) Save bio</button>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            var t = document.getElementById('bio'), c = document.getElementById('bioCount');
+            if (!t || !c) return;
+            var u = function () { c.textContent = t.value.length; };
+            t.addEventListener('input', u); u();
+        })();
+    </script>
+}

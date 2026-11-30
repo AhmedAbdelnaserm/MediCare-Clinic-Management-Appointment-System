@@ -2006,3 +2006,65 @@ a.quick-card {
         justify-content: flex-end;
     }
 }
+
+/* ======================= v16 responsive pass ======================= */
+.dash-content,
+.dash-topbar {
+    width: 100%;
+    max-width: 1560px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.title-pill {
+    min-width: 0;
+    max-width: 100%;
+}
+
+
+.title-pill-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dash-topbar > .title-pill { flex: 0 1 auto; }
+.topbar-right { flex-shrink: 0; min-width: 0; }
+
+@media (max-width: 1100px) {
+    .search-box { min-width: 0; width: 150px; }
+}
+
+@media (max-width: 700px) {
+    .input,
+    .select { min-width: 0; width: 100%; }
+    .filter-bar { align-items: stretch; }
+    .filter-bar .field { flex: 1 1 100%; }
+    .filter-bar .btn-primary,
+    .filter-bar .btn-ghost { justify-content: center; }
+}
+
+@media (max-width: 560px) {
+    .dash-topbar { gap: 8px; padding-top: 12px; }
+    .title-pill { padding: 7px 12px; font-size: 13px; gap: 6px; flex: 1 1 auto; min-width: 0; }
+    .topbar-right { gap: 6px; margin-left: 0; }
+    .user-chip { padding: 3px; gap: 0; }
+    .user-chip-text { display: none; }
+    .search-box { display: none; }
+    .btn-ghost, .btn-primary { min-height: 38px; }
+}
+
+@media (max-width: 380px) {
+    .dash-content, .dash-topbar { padding-left: 12px; padding-right: 12px; }
+}
+
+/* Doctor photo and bio */
+.avatar { position: relative; }
+.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.avatar--xl { width: 72px; height: 72px; font-size: 22px; }
+.doc-bio { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.doc-bio--clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.photo-edit { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.photo-edit .avatar { width: 96px; height: 96px; font-size: 28px; }
+.photo-edit form { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 0; }
+.char-count { font-size: 11.5px; color: var(--muted-2); text-align: right; }
