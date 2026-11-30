@@ -8,6 +8,8 @@ public class DoctorAppointmentsViewModel
 
     public int? StatusId { get; set; }
 
+    public string? Patient { get; set; }
+
     public List<AppointmentDto> Appointments { get; set; } = new();
 
     public string? Error { get; set; }

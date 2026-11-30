@@ -64,15 +64,19 @@
         {
             <a class="tab @(Model.Scope == scope.Key ? "is-active" : string.Empty)"
                asp-area="Admin" asp-controller="Appointments" asp-action="Index"
-               asp-route-scope="@scope.Key" asp-route-statusId="@Model.StatusId" asp-route-term="@Model.Term">@scope.Label</a>
+               asp-route-scope="@scope.Key" asp-route-statusId="@Model.StatusId" asp-route-patient="@Model.Patient" asp-route-doctor="@Model.Doctor">@scope.Label</a>
         }
     </div>
 
     <form class="filter-bar ms-auto" method="get" asp-area="Admin" asp-controller="Appointments" asp-action="Index">
         <input type="hidden" name="scope" value="@Model.Scope" />
         <div class="field">
-            <label for="term">Search</label>
-            <input class="input" id="term" name="term" value="@Model.Term" placeholder="Patient or doctor" />
+            <label for="patient">Patient name</label>
+            <input class="input" id="patient" name="patient" value="@Model.Patient" placeholder="e.g. Sara" />
+        </div>
+        <div class="field">
+            <label for="doctor">Doctor name</label>
+            <input class="input" id="doctor" name="doctor" value="@Model.Doctor" placeholder="e.g. Ahmed" />
         </div>
         <div class="field">
             <label for="statusId">Status</label>

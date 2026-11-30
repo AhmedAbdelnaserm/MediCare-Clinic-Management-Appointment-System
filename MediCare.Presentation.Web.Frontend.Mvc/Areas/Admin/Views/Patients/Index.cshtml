@@ -45,8 +45,12 @@
 <div class="toolbar">
     <form class="filter-bar" method="get" asp-area="Admin" asp-controller="Patients" asp-action="Index">
         <div class="field">
-            <label for="term">Search</label>
-            <input class="input" id="term" name="term" value="@Model.Term" placeholder="Name or phone" />
+            <label for="name">Patient name</label>
+            <input class="input" id="name" name="name" value="@Model.Name" placeholder="e.g. Sara" />
+        </div>
+        <div class="field">
+            <label for="phone">Phone</label>
+            <input class="input" id="phone" name="phone" value="@Model.Phone" placeholder="e.g. 0109" inputmode="tel" />
         </div>
         <button type="submit" class="btn-primary">@DashIcon.Render("search", 15) Search</button>
     </form>

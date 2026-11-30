@@ -25,8 +25,22 @@
 <div class="toolbar">
     <form class="filter-bar" method="get" asp-area="SuperAdmin" asp-controller="Appointments" asp-action="Index">
         <div class="field">
-            <label for="term">Search</label>
-            <input class="input" id="term" name="term" value="@Model.Term" placeholder="Patient, doctor or clinic" />
+            <label for="patient">Patient name</label>
+            <input class="input" id="patient" name="patient" value="@Model.Patient" placeholder="e.g. Sara" />
+        </div>
+        <div class="field">
+            <label for="doctor">Doctor name</label>
+            <input class="input" id="doctor" name="doctor" value="@Model.Doctor" placeholder="e.g. Ahmed" />
+        </div>
+        <div class="field">
+            <label for="clinic">Clinic</label>
+            <select class="select" id="clinic" name="clinic">
+                <option value="">All clinics</option>
+                @foreach (var option in Model.ClinicOptions)
+                {
+                    <option value="@option" selected="@(string.Equals(Model.Clinic, option, StringComparison.OrdinalIgnoreCase))">@option</option>
+                }
+            </select>
         </div>
         <div class="field">
             <label for="scopeSelect">When</label>
@@ -38,7 +52,7 @@
             </select>
         </div>
         <button type="submit" class="btn-ghost">@DashIcon.Render("search", 15) Search</button>
-        <span class="field-hint" style="align-self:end">@Model.Appointments.Count result(s)@(string.IsNullOrWhiteSpace(Model.Term) ? string.Empty : $" matching \"{Model.Term}\"")</span>
+        <span class="field-hint" style="align-self:end">@Model.Appointments.Count result(s)</span>
     </form>
 </div>
 

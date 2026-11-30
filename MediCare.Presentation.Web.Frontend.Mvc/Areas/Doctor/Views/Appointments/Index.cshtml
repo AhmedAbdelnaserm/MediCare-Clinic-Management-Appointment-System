@@ -43,12 +43,16 @@
         {
             <a class="tab @(Model.Scope == scope.Key ? "is-active" : string.Empty)"
                asp-area="Doctor" asp-controller="Appointments" asp-action="Index"
-               asp-route-scope="@scope.Key">@scope.Label</a>
+               asp-route-scope="@scope.Key" asp-route-statusId="@Model.StatusId" asp-route-patient="@Model.Patient">@scope.Label</a>
         }
     </div>
 
     <form class="filter-bar ms-auto" method="get" asp-area="Doctor" asp-controller="Appointments" asp-action="Index">
         <input type="hidden" name="scope" value="@Model.Scope" />
+        <div class="field">
+            <label for="patient">Patient name</label>
+            <input class="input" id="patient" name="patient" value="@Model.Patient" placeholder="e.g. Sara" />
+        </div>
         <div class="field">
             <label for="statusId">Status</label>
             <select class="select" id="statusId" name="statusId" onchange="this.form.submit()">
@@ -59,6 +63,7 @@
                 <option value="4" selected="@(Model.StatusId == 4)">No Show</option>
             </select>
         </div>
+        <button type="submit" class="btn-ghost">@DashIcon.Render("search", 15) Search</button>
     </form>
 </div>
 

@@ -19,17 +19,23 @@ public class AppointmentsController : Controller
         _appointmentService = appointmentService;
     }
 
-    public async Task<IActionResult> Index(string? scope = null, int? statusId = null)
+    public async Task<IActionResult> Index(string? scope = null, int? statusId = null, string? patient = null)
     {
         var selectedScope = Scopes.Contains(scope) ? scope! : "upcoming";
 
         var response = await _appointmentService.GetMyDoctorAppointments(selectedScope, statusId);
 
+        var appointments = response.Data ?? new();
+
+        if (!string.IsNullOrWhiteSpace(patient))
+            appointments = appointments.Where(item => item.PatientName.Contains(patient.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+
         var model = new DoctorAppointmentsViewModel
         {
             Scope = selectedScope,
             StatusId = statusId,
-            Appointments = response.Data ?? new()
+            Patient = patient,
+            Appointments = appointments
         };
 
         if (response.Code != ResultStatusEnum.Success)

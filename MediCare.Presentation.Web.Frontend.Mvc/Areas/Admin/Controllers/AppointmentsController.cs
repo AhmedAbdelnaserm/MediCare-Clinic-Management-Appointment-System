@@ -25,16 +25,25 @@ public class AppointmentsController : Controller
         _appointmentEmails = appointmentEmails;
     }
 
-    public async Task<IActionResult> Index(string? scope = null, int? statusId = null, string? term = null)
+    public async Task<IActionResult> Index(string? scope = null, int? statusId = null, string? patient = null, string? doctor = null)
     {
-        var response = await _clinicAppointments.GetClinicAppointments(scope, statusId, term);
+        var response = await _clinicAppointments.GetClinicAppointments(scope, statusId, null);
+
+        var appointments = response.Data ?? new();
+
+        if (!string.IsNullOrWhiteSpace(patient))
+            appointments = appointments.Where(item => item.PatientName.Contains(patient.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+
+        if (!string.IsNullOrWhiteSpace(doctor))
+            appointments = appointments.Where(item => item.DoctorName.Contains(doctor.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
 
         var model = new ClinicAppointmentsViewModel
         {
             Scope = string.IsNullOrWhiteSpace(scope) ? "today" : scope!,
             StatusId = statusId,
-            Term = term,
-            Appointments = response.Data ?? new()
+            Patient = patient,
+            Doctor = doctor,
+            Appointments = appointments
         };
 
         if (response.Code != ResultStatusEnum.Success)

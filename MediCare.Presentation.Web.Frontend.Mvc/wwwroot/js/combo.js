@@ -1,4 +1,4 @@
-/* Searchable dropdowns. Every <select class="select"> inside a .filter-bar (and any
+/* Searchable dropdowns. Every <select> inside a .filter-bar, .range-picker or GET form (and any
    select marked data-combo-select) becomes a list you can open and also type in to
    narrow down. The native <select> stays in the form, so submit, required and onchange
    keep working, and the page still works with JavaScript off. */
@@ -213,7 +213,7 @@
     }
 
     function init() {
-        document.querySelectorAll(".filter-bar select.select, select[data-combo-select]").forEach(enhance);
+        document.querySelectorAll(".filter-bar select, .range-picker select, form[method='get'] select, select[data-combo-select]").forEach(enhance);
     }
 
     if (document.readyState === "loading") {

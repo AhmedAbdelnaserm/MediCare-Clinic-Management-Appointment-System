@@ -54,9 +54,18 @@ public class DoctorsController : Controller
         model.Specializations = specializations.Data ?? new();
         model.Clinics = clinics.Data ?? new();
 
-        var doctors = await _directoryService.SearchDoctors(q, specializationId, clinicId);
+        var doctors = await _directoryService.SearchDoctors(null, specializationId, clinicId);
 
         model.Doctors = doctors.Data ?? new();
+
+        // The first field is the doctor's name only; specialization, area and clinic have their own fields.
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var nameNeedle = q.Trim();
+            model.Doctors = model.Doctors
+                .Where(doctor => (doctor.DoctorName ?? string.Empty).Contains(nameNeedle, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
 
         // Area options come from the areas that actually have clinics.
         var allClinics = (await _directoryService.SearchClinics(null)).Data ?? new();
@@ -85,7 +94,7 @@ public class DoctorsController : Controller
             model.Error = doctors.Message;
 
         // All clinics by default; a search term or clinic filter narrows the list.
-        var clinicsResult = await _directoryService.SearchClinics(q);
+        var clinicsResult = await _directoryService.SearchClinics(null);
         model.ClinicResults = (clinicsResult.Data ?? new())
             .Where(clinic => !clinicId.HasValue || clinic.ClinicId == clinicId.Value)
             .Where(clinic => !areaId.HasValue || clinic.AreaId == areaId.Value)

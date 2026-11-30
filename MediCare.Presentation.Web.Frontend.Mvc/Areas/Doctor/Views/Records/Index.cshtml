@@ -26,8 +26,12 @@
 <div class="toolbar">
     <form class="filter-bar" method="get" asp-area="Doctor" asp-controller="Records" asp-action="Index">
         <div class="field">
-            <label for="term">Search</label>
-            <input class="input" id="term" name="term" value="@Model.Term" placeholder="Patient or diagnosis" />
+            <label for="patient">Patient name</label>
+            <input class="input" id="patient" name="patient" value="@Model.Patient" placeholder="e.g. Sara" />
+        </div>
+        <div class="field">
+            <label for="diagnosis">Diagnosis</label>
+            <input class="input" id="diagnosis" name="diagnosis" value="@Model.Diagnosis" placeholder="e.g. Flu" />
         </div>
         <button type="submit" class="btn-ghost">@DashIcon.Render("search", 15) Search</button>
     </form>
@@ -38,7 +42,7 @@
     {
         <div class="empty-state">
             @DashIcon.Render("file-text", 22)
-            <span>@(string.IsNullOrWhiteSpace(Model.Term)
+            <span>@(string.IsNullOrWhiteSpace(Model.Patient) && string.IsNullOrWhiteSpace(Model.Diagnosis)
                 ? "No records yet. Records you write for a visit show up here."
                 : "No record matches this search.")</span>
         </div>

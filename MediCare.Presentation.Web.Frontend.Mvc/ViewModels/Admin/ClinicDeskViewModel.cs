@@ -9,7 +9,9 @@ public class ClinicAppointmentsViewModel
 
     public int? StatusId { get; set; }
 
-    public string? Term { get; set; }
+    public string? Patient { get; set; }
+
+    public string? Doctor { get; set; }
 
     public List<AppointmentDto> Appointments { get; set; } = new();
 
@@ -18,7 +20,9 @@ public class ClinicAppointmentsViewModel
 
 public class ClinicPatientsViewModel
 {
-    public string? Term { get; set; }
+    public string? Name { get; set; }
+
+    public string? Phone { get; set; }
 
     public List<ClinicPatientDto> Patients { get; set; } = new();
 

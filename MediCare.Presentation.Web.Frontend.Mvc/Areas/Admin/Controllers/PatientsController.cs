@@ -18,14 +18,23 @@ public class PatientsController : Controller
         _clinicAppointments = clinicAppointments;
     }
 
-    public async Task<IActionResult> Index(string? term = null)
+    public async Task<IActionResult> Index(string? name = null, string? phone = null)
     {
-        var response = await _clinicAppointments.GetClinicPatients(term);
+        var response = await _clinicAppointments.GetClinicPatients(null);
+
+        var patients = response.Data ?? new();
+
+        if (!string.IsNullOrWhiteSpace(name))
+            patients = patients.Where(patient => patient.PatientName.Contains(name.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+
+        if (!string.IsNullOrWhiteSpace(phone))
+            patients = patients.Where(patient => (patient.PhoneNumber ?? string.Empty).Contains(phone.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
 
         var model = new ClinicPatientsViewModel
         {
-            Term = term,
-            Patients = response.Data ?? new()
+            Name = name,
+            Phone = phone,
+            Patients = patients
         };
 
         if (response.Code != ResultStatusEnum.Success)

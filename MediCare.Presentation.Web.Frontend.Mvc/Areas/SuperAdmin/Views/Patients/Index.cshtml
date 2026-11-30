@@ -24,11 +24,19 @@
 <div class="toolbar">
     <form class="filter-bar" method="get" asp-area="SuperAdmin" asp-controller="Patients" asp-action="Index">
         <div class="field">
-            <label for="term">Search</label>
-            <input class="input" id="term" name="term" value="@Model.Term" placeholder="Name, email or phone" />
+            <label for="name">Patient name</label>
+            <input class="input" id="name" name="name" value="@Model.Name" placeholder="e.g. Sara" />
+        </div>
+        <div class="field">
+            <label for="email">Email</label>
+            <input class="input" id="email" name="email" value="@Model.Email" placeholder="e.g. name@mail.com" inputmode="email" />
+        </div>
+        <div class="field">
+            <label for="phone">Phone</label>
+            <input class="input" id="phone" name="phone" value="@Model.Phone" placeholder="e.g. 0109" inputmode="tel" />
         </div>
         <button type="submit" class="btn-ghost">@DashIcon.Render("search", 15) Search</button>
-        <span class="field-hint" style="align-self:end">@Model.Patients.Count result(s)@(string.IsNullOrWhiteSpace(Model.Term) ? string.Empty : $" matching \"{Model.Term}\"")</span>
+        <span class="field-hint" style="align-self:end">@Model.Patients.Count result(s)</span>
     </form>
 </div>
 
@@ -37,7 +45,7 @@
     {
         <div class="empty-state">
             @DashIcon.Render("users", 22)
-            <span>@(string.IsNullOrWhiteSpace(Model.Term) ? "No patients registered yet." : "No patient matches this search.")</span>
+            <span>@(!Model.HasFilters ? "No patients registered yet." : "No patient matches this search.")</span>
         </div>
     }
     else

@@ -17,14 +17,34 @@ public class DoctorsController : Controller
         _directory = directory;
     }
 
-    public async Task<IActionResult> Index(string? term)
+    public async Task<IActionResult> Index(string? name, string? specialization, string? clinic, string? email)
     {
-        var result = await _directory.GetDoctors(term);
+        var result = await _directory.GetDoctors(null);
+
+        var all = result.Doctors;
+        var doctors = all;
+
+        if (!string.IsNullOrWhiteSpace(name))
+            doctors = doctors.Where(d => d.Name.Contains(name.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+
+        if (!string.IsNullOrWhiteSpace(specialization))
+            doctors = doctors.Where(d => string.Equals(d.SpecializationName, specialization.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+
+        if (!string.IsNullOrWhiteSpace(clinic))
+            doctors = doctors.Where(d => d.ClinicNames.Any(c => string.Equals(c, clinic.Trim(), StringComparison.OrdinalIgnoreCase))).ToList();
+
+        if (!string.IsNullOrWhiteSpace(email))
+            doctors = doctors.Where(d => d.Email.Contains(email.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
 
         return View(new SuperAdminDoctorsIndexViewModel
         {
-            Term = term,
-            Doctors = result.Doctors,
+            Name = name,
+            Specialization = specialization,
+            Clinic = clinic,
+            Email = email,
+            SpecializationOptions = all.Select(d => d.SpecializationName).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().OrderBy(n => n).ToList(),
+            ClinicOptions = all.SelectMany(d => d.ClinicNames).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().OrderBy(n => n).ToList(),
+            Doctors = doctors,
             Error = result.Success ? null : result.Error
         });
     }
@@ -53,14 +73,27 @@ public class PatientsController : Controller
         _directory = directory;
     }
 
-    public async Task<IActionResult> Index(string? term)
+    public async Task<IActionResult> Index(string? name, string? email, string? phone)
     {
-        var result = await _directory.GetPatients(term);
+        var result = await _directory.GetPatients(null);
+
+        var patients = result.Patients;
+
+        if (!string.IsNullOrWhiteSpace(name))
+            patients = patients.Where(p => p.Name.Contains(name.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+
+        if (!string.IsNullOrWhiteSpace(email))
+            patients = patients.Where(p => p.Email.Contains(email.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+
+        if (!string.IsNullOrWhiteSpace(phone))
+            patients = patients.Where(p => p.Phone.Contains(phone.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
 
         return View(new SuperAdminPatientsIndexViewModel
         {
-            Term = term,
-            Patients = result.Patients,
+            Name = name,
+            Email = email,
+            Phone = phone,
+            Patients = patients,
             Error = result.Success ? null : result.Error
         });
     }
@@ -89,16 +122,31 @@ public class AppointmentsController : Controller
         _directory = directory;
     }
 
-    public async Task<IActionResult> Index(string scope = "upcoming", string? term = null)
+    public async Task<IActionResult> Index(string scope = "upcoming", string? patient = null, string? doctor = null, string? clinic = null)
     {
         scope = scope is "today" or "past" or "all" ? scope : "upcoming";
-        var result = await _directory.GetAppointments(scope, term, null);
+        var result = await _directory.GetAppointments(scope, null, null);
+
+        var all = result.Appointments;
+        var appointments = all;
+
+        if (!string.IsNullOrWhiteSpace(patient))
+            appointments = appointments.Where(a => a.PatientName.Contains(patient.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+
+        if (!string.IsNullOrWhiteSpace(doctor))
+            appointments = appointments.Where(a => a.DoctorName.Contains(doctor.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+
+        if (!string.IsNullOrWhiteSpace(clinic))
+            appointments = appointments.Where(a => string.Equals(a.ClinicName, clinic.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
 
         return View(new SuperAdminAppointmentsIndexViewModel
         {
             Scope = scope,
-            Term = term,
-            Appointments = result.Appointments,
+            Patient = patient,
+            Doctor = doctor,
+            Clinic = clinic,
+            ClinicOptions = all.Select(a => a.ClinicName).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().OrderBy(n => n).ToList(),
+            Appointments = appointments,
             Error = result.Success ? null : result.Error
         });
     }

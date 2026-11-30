@@ -24,11 +24,35 @@
 <div class="toolbar">
     <form class="filter-bar" method="get" asp-area="SuperAdmin" asp-controller="Doctors" asp-action="Index">
         <div class="field">
-            <label for="term">Search</label>
-            <input class="input" id="term" name="term" value="@Model.Term" placeholder="Name, specialization, clinic or email" />
+            <label for="name">Doctor name</label>
+            <input class="input" id="name" name="name" value="@Model.Name" placeholder="e.g. Ahmed" />
+        </div>
+        <div class="field">
+            <label for="specialization">Specialization</label>
+            <select class="select" id="specialization" name="specialization">
+                <option value="">All specializations</option>
+                @foreach (var option in Model.SpecializationOptions)
+                {
+                    <option value="@option" selected="@(string.Equals(Model.Specialization, option, StringComparison.OrdinalIgnoreCase))">@option</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="clinic">Clinic</label>
+            <select class="select" id="clinic" name="clinic">
+                <option value="">All clinics</option>
+                @foreach (var option in Model.ClinicOptions)
+                {
+                    <option value="@option" selected="@(string.Equals(Model.Clinic, option, StringComparison.OrdinalIgnoreCase))">@option</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="email">Email</label>
+            <input class="input" id="email" name="email" value="@Model.Email" placeholder="e.g. name@mail.com" type="text" inputmode="email" />
         </div>
         <button type="submit" class="btn-ghost">@DashIcon.Render("search", 15) Search</button>
-        <span class="field-hint" style="align-self:end">@Model.Doctors.Count result(s)@(string.IsNullOrWhiteSpace(Model.Term) ? string.Empty : $" matching \"{Model.Term}\"")</span>
+        <span class="field-hint" style="align-self:end">@Model.Doctors.Count result(s)</span>
     </form>
 </div>
 
@@ -37,7 +61,7 @@
     {
         <div class="empty-state">
             @DashIcon.Render("stethoscope", 22)
-            <span>@(string.IsNullOrWhiteSpace(Model.Term) ? "No doctors registered yet." : "No doctor matches this search.")</span>
+            <span>@(!Model.HasFilters ? "No doctors registered yet." : "No doctor matches this search.")</span>
         </div>
     }
     else

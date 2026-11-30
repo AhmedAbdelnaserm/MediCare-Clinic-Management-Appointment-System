@@ -18,7 +18,7 @@ public class ClinicsController : Controller
 
     public async Task<IActionResult> Index(string? q = null, int? areaId = null)
     {
-        var response = await _directoryService.SearchClinics(q);
+        var response = await _directoryService.SearchClinics(null);
 
         var everyClinic = (await _directoryService.SearchClinics(null)).Data ?? new();
 
@@ -38,6 +38,12 @@ public class ClinicsController : Controller
 
         if (areaId.HasValue)
             clinics = clinics.Where(clinic => clinic.AreaId == areaId.Value).ToList();
+
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var nameNeedle = q.Trim();
+            clinics = clinics.Where(clinic => (clinic.Name ?? string.Empty).Contains(nameNeedle, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
 
         return View(clinics);
     }
