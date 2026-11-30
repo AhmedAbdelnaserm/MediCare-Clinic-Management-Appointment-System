@@ -236,6 +236,15 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
                 "violet",
                 "appointment");
 
+            await _notifications.PublishAsync(
+                patient.UserId,
+                "Appointment booked",
+                $"{when} with Dr. {DisplayName(slot.ClinicDoctor?.Doctor?.User?.FullName)} · {ClinicName(slot.ClinicDoctor?.Clinic)}",
+                "/Patient/Appointments",
+                "calendar-plus",
+                "violet",
+                "appointment");
+
             await UnitOfWork.Commit();
         }
         catch (Exception exception)
@@ -350,6 +359,15 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
                 "orange",
                 "appointment");
 
+            await _notifications.PublishAsync(
+                patient.UserId,
+                "Appointment rescheduled",
+                $"Your visit moved to {when}",
+                "/Patient/Appointments",
+                "calendar-check",
+                "orange",
+                "appointment");
+
             await UnitOfWork.Commit();
         }
         catch (Exception exception)
@@ -424,6 +442,15 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
                 "Appointment cancelled",
                 $"{patientName} cancelled the visit on {when}",
                 "/Doctor/Appointments",
+                "calendar",
+                "orange",
+                "appointment");
+
+            await _notifications.PublishAsync(
+                patient.UserId,
+                "Appointment cancelled",
+                $"You cancelled the visit on {when}",
+                "/Patient/Appointments",
                 "calendar",
                 "orange",
                 "appointment");

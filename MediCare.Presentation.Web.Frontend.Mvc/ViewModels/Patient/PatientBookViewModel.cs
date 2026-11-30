@@ -24,6 +24,9 @@ public class PatientBookViewModel
     public int SlotId { get; set; }
 
     public string? Error { get; set; }
+
+    /// <summary>Shown when the chosen date was changed, e.g. it was in the past.</summary>
+    public string? Info { get; set; }
 }
 
 public class PatientRescheduleViewModel
@@ -47,4 +50,7 @@ public class PatientRescheduleViewModel
     public int SlotId { get; set; }
 
     public string? Error { get; set; }
+
+    /// <summary>Shown when the chosen date was changed, e.g. it was in the past.</summary>
+    public string? Info { get; set; }
 }

@@ -175,6 +175,9 @@ public class ClinicAppointmentAppService : BaseAppService, IClinicAppointmentApp
 
         var phone = NormalizePhone(request.Phone);
 
+        if (!System.Text.RegularExpressions.Regex.IsMatch((request.Phone ?? string.Empty).Trim(), @"^\+?[0-9\s\-().]+$"))
+            return response.GetErrorResponse("Enter a valid phone number.");
+
         if (phone.Length < 6 || phone.Length > 15)
             return response.GetErrorResponse("Enter a valid phone number.");
 

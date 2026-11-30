@@ -39,13 +39,11 @@ public class DoctorsController : Controller
         if (doctors.Code != ResultStatusEnum.Success)
             model.Error = doctors.Message;
 
-        if (!string.IsNullOrWhiteSpace(q) || clinicId.HasValue)
-        {
-            var clinicsResult = await _directoryService.SearchClinics(q);
-            model.ClinicResults = (clinicsResult.Data ?? new())
-                .Where(clinic => !clinicId.HasValue || clinic.ClinicId == clinicId.Value)
-                .ToList();
-        }
+        // All clinics by default; a search term or clinic filter narrows the list.
+        var clinicsResult = await _directoryService.SearchClinics(q);
+        model.ClinicResults = (clinicsResult.Data ?? new())
+            .Where(clinic => !clinicId.HasValue || clinic.ClinicId == clinicId.Value)
+            .ToList();
 
         return View(model);
     }

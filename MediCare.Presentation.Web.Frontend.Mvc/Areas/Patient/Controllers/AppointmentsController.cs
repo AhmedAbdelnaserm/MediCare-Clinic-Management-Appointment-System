@@ -179,6 +179,9 @@ public class AppointmentsController : Controller
             Date = (date ?? DateTime.Today).Date < DateTime.Today ? DateTime.Today : (date ?? DateTime.Today).Date
         };
 
+        if (date.HasValue && date.Value.Date < DateTime.Today)
+            model.Info = "That date has already passed. Showing the available times from today instead.";
+
         if (model.ClinicId.HasValue && model.Clinics.All(clinic => clinic.Id != model.ClinicId.Value))
             model.ClinicId = null;
 
@@ -223,6 +226,9 @@ public class AppointmentsController : Controller
             CurrentStartAt = appointment.StartAt,
             Date = (date ?? DateTime.Today).Date < DateTime.Today ? DateTime.Today : (date ?? DateTime.Today).Date
         };
+
+        if (date.HasValue && date.Value.Date < DateTime.Today)
+            model.Info = "That date has already passed. Showing the available times from today instead.";
 
         var slots = await _appointmentService.GetMyBookableSlots(appointment.DoctorId, null, model.Date);
 

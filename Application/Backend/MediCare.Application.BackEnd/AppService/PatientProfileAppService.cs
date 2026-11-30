@@ -104,8 +104,13 @@ public class PatientProfileAppService : BaseAppService, IPatientProfileAppServic
             return response.GetErrorResponse("Enter your full name.");
         }
 
-        var phone = new string((request.Phone ?? string.Empty).Where(char.IsDigit).ToArray());
-        if (phone.Length < 6 || phone.Length > 15)
+        var rawPhone = (request.Phone ?? string.Empty).Trim();
+        var phone = new string(rawPhone.Where(char.IsDigit).ToArray());
+
+        // Digits only, with spaces, dashes and brackets allowed; one leading + is kept.
+        var phoneShapeOk = System.Text.RegularExpressions.Regex.IsMatch(rawPhone, @"^\+?[0-9\s\-().]+$");
+
+        if (!phoneShapeOk || phone.Length < 6 || phone.Length > 15)
         {
             return response.GetErrorResponse("Enter a valid phone number.");
         }
@@ -147,12 +152,12 @@ public class PatientProfileAppService : BaseAppService, IPatientProfileAppServic
         if (patient.User != null)
         {
             patient.User.FullName = name;
-            patient.User.PhoneNumber = phone;
+            patient.User.PhoneNumber = (rawPhone.StartsWith('+') ? "+" : string.Empty) + phone;
         }
         else
         {
             patient.Name = name;
-            patient.PhoneNumber = phone;
+            patient.PhoneNumber = (rawPhone.StartsWith('+') ? "+" : string.Empty) + phone;
         }
 
         try

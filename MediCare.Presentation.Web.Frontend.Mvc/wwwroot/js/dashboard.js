@@ -24,6 +24,21 @@
         }
     });
 
+    // ---- tables on phones: each cell gets its column title (see .dash-table in dashboard.css) ----
+    document.querySelectorAll(".dash-table").forEach(function (table) {
+        var heads = Array.prototype.map.call(
+            table.querySelectorAll("thead th"),
+            function (th) { return th.textContent.trim(); });
+
+        table.querySelectorAll("tbody tr").forEach(function (row) {
+            Array.prototype.forEach.call(row.children, function (cell, index) {
+                if (heads[index]) {
+                    cell.setAttribute("data-label", heads[index]);
+                }
+            });
+        });
+    });
+
     // ---- quick filter on the current dashboard ----
     var search = document.querySelector("[data-dash-search]");
 
@@ -34,9 +49,14 @@
     var rows = Array.prototype.slice.call(
         document.querySelectorAll(".dash-content [data-searchable]"));
 
+    // Nothing on this page to filter: hide the box instead of leaving a dead control.
     if (!rows.length) {
+        var box = search.closest(".search-box");
+        if (box) { box.style.display = "none"; }
         return;
     }
+
+    search.placeholder = "Filter this page...";
 
     search.addEventListener("input", function () {
         var term = search.value.trim().toLowerCase();

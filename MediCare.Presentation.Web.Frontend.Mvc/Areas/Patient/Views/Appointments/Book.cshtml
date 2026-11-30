@@ -23,6 +23,14 @@
     </div>
 </div>
 
+@if (!string.IsNullOrWhiteSpace(Model.Info))
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div><div class="row-title">@Model.Info</div></div>
+    </div>
+}
+
 @if (!string.IsNullOrWhiteSpace(Model.Error))
 {
     <div class="card notice">

@@ -543,6 +543,9 @@ body.dash {
 }
 
 .panel {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
@@ -1954,3 +1957,52 @@ a.quick-card {
 
 /* Record versioning actions */
 .record-actions { display: flex; gap: 8px; margin: 10px 0 2px; }
+
+/* ---- tables on phones: one card per row, so no column is cut off ---- */
+@media (max-width: 700px) {
+    .dash-table,
+    .dash-table tbody,
+    .dash-table tr,
+    .dash-table td {
+        display: block;
+        width: 100%;
+    }
+
+    .dash-table thead {
+        display: none;
+    }
+
+    .dash-table tr {
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .dash-table tr:last-child {
+        border-bottom: 0;
+    }
+
+    .dash-table td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 5px 2px;
+        border-bottom: 0;
+        text-align: right;
+    }
+
+    .dash-table td[data-label]::before {
+        content: attr(data-label);
+        flex: none;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .4px;
+        text-transform: uppercase;
+        color: var(--muted-2);
+        text-align: left;
+    }
+
+    .dash-table td.cell-actions {
+        justify-content: flex-end;
+    }
+}
