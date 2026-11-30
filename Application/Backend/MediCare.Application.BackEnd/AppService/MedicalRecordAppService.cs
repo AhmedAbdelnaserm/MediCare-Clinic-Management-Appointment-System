@@ -629,17 +629,51 @@ public class MedicalRecordAppService : BaseAppService, IMedicalRecordAppService
 
         var recordIds = records.Select(record => record.MedicalRecordId).ToList();
 
+        // A revision starts with no files of its own, so the current version of a record
+        // also shows the files attached to its earlier versions (same root record).
+        var chainOf = records.ToDictionary(record => record.MedicalRecordId, record => new List<int> { record.MedicalRecordId });
+
+        var rootIds = records
+            .Where(record => record.IsCurrent)
+            .Select(record => record.RootRecordId ?? record.MedicalRecordId)
+            .Distinct()
+            .ToList();
+
+        if (rootIds.Count > 0)
+        {
+            var family = await UnitOfWork.MedicalRecordRepository.GetWhereAsync(
+                item => item.DeleteStatusId == NotDeleted
+                        && (rootIds.Contains(item.MedicalRecordId)
+                            || (item.RootRecordId != null && rootIds.Contains(item.RootRecordId.Value))));
+
+            foreach (var record in records.Where(record => record.IsCurrent))
+            {
+                var root = record.RootRecordId ?? record.MedicalRecordId;
+
+                chainOf[record.MedicalRecordId] = family
+                    .Where(item => item.MedicalRecordId == root || item.RootRecordId == root)
+                    .Select(item => item.MedicalRecordId)
+                    .Union(new[] { record.MedicalRecordId })
+                    .ToList();
+            }
+        }
+
+        var allIds = chainOf.Values.SelectMany(ids => ids).Distinct().ToList();
+
         var attachments = await UnitOfWork.UploadedAttachmentRepository.GetWhereAsync(
-            attachment => recordIds.Contains(attachment.MedicalRecordId) && attachment.DeleteStatusId == NotDeleted);
+            attachment => allIds.Contains(attachment.MedicalRecordId) && attachment.DeleteStatusId == NotDeleted);
 
         var byRecord = attachments
             .GroupBy(attachment => attachment.MedicalRecordId)
-            .ToDictionary(group => group.Key, group => group.OrderBy(attachment => attachment.UploadedAttachmentId).ToList());
+            .ToDictionary(group => group.Key, group => group.ToList());
 
         return records
             .Select(record => MapToDto(
                 record,
-                byRecord.TryGetValue(record.MedicalRecordId, out var list) ? list : new List<UploadedAttachment>()))
+                chainOf[record.MedicalRecordId]
+                    .SelectMany(id => byRecord.TryGetValue(id, out var list) ? list : new List<UploadedAttachment>())
+                    .OrderBy(attachment => attachment.UploadedAttachmentId)
+                    .ToList()))
             .OrderByDescending(record => record.VisitAt)
             .ToList();
     }

@@ -263,7 +263,7 @@ public class PatientsController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Download(int id)
+    public async Task<IActionResult> Download(int id, bool inline = false)
     {
         var response = await _medicalRecordService.GetAttachment(id);
 
@@ -272,7 +272,7 @@ public class PatientsController : Controller
 
         var stream = _fileStorage.OpenRead(response.Data.StorageKey);
 
-        return File(stream, response.Data.ContentType, response.Data.FileName);
+        return FileDelivery.Send(this, stream, response.Data.ContentType, response.Data.FileName, inline);
     }
 
     private async Task<DoctorRecordFormViewModel> BuildRecordForm(int? appointmentId)

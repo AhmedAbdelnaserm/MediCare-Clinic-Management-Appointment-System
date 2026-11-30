@@ -1,3 +1,4 @@
+@using MediCare.Presentation.Web.Frontend.Mvc.Helpers
 @model DoctorRecordHistoryViewModel
 @{
     ViewData["Title"] = "Record history";
@@ -146,11 +147,17 @@ else
                 <div class="file-list">
                     @foreach (var file in record.Attachments)
                     {
-                        <a class="file-chip" asp-area="Doctor" asp-controller="Patients" asp-action="Download" asp-route-id="@file.UploadedAttachmentId">
+                        <span class="file-item">
+                        <a class="file-chip" title="Download" asp-area="Doctor" asp-controller="Patients" asp-action="Download" asp-route-id="@file.UploadedAttachmentId">
                             @DashIcon.Render("download", 13)
                             @file.FileName
                             <small>@file.AttachmentTypeName · @((file.FileSize / 1024.0).ToString("0")) KB</small>
                         </a>
+                            @if (FileDelivery.IsViewable(file.FileName))
+                            {
+                                <a class="file-view" target="_blank" rel="noopener" asp-area="Doctor" asp-controller="Patients" asp-action="Download" asp-route-id="@file.UploadedAttachmentId" asp-route-inline="true">View</a>
+                            }
+                        </span>
                     }
                 </div>
             }
