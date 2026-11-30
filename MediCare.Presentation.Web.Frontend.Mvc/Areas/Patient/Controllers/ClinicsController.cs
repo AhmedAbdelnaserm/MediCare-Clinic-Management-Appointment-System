@@ -16,14 +16,30 @@ public class ClinicsController : Controller
         _directoryService = directoryService;
     }
 
-    public async Task<IActionResult> Index(string? q = null)
+    public async Task<IActionResult> Index(string? q = null, int? areaId = null)
     {
         var response = await _directoryService.SearchClinics(q);
 
+        var everyClinic = (await _directoryService.SearchClinics(null)).Data ?? new();
+
+        ViewBag.Areas = everyClinic
+            .Where(clinic => clinic.AreaId > 0 && !string.IsNullOrWhiteSpace(clinic.AreaName))
+            .GroupBy(clinic => clinic.AreaId)
+            .Select(group => (Id: group.Key, Name: string.IsNullOrWhiteSpace(group.First().CityName)
+                ? group.First().AreaName
+                : $"{group.First().AreaName} ({group.First().CityName})"))
+            .OrderBy(area => area.Name)
+            .ToList();
+        ViewBag.AreaId = areaId;
         ViewBag.Term = q;
         ViewBag.Error = response.Code == ResultStatusEnum.Success ? null : response.Message;
 
-        return View(response.Data ?? new());
+        var clinics = response.Data ?? new();
+
+        if (areaId.HasValue)
+            clinics = clinics.Where(clinic => clinic.AreaId == areaId.Value).ToList();
+
+        return View(clinics);
     }
 
     public async Task<IActionResult> Details(int id)

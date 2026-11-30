@@ -343,8 +343,8 @@ public static class DemoDataSeeder
             DoctorDegree = "MD",
             EnName = user.FullName ?? "Doctor",
             ArName = user.FullName ?? "Doctor",
-            EnDescription = "Demo doctor",
-            ArDescription = "Demo doctor",
+            EnDescription = "General practitioner with 10 years of experience in family medicine.",
+            ArDescription = "General practitioner with 10 years of experience in family medicine.",
             CreationTime = stamp,
             LastModificationTime = stamp,
             DeleteStatusId = NotDeleted

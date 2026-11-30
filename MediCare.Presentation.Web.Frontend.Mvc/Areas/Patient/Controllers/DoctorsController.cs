@@ -38,13 +38,14 @@ public class DoctorsController : Controller
         return PhotoResult.From(this, _fileStorage, key);
     }
 
-    public async Task<IActionResult> Index(string? q = null, int? specializationId = null, int? clinicId = null)
+    public async Task<IActionResult> Index(string? q = null, int? specializationId = null, int? clinicId = null, int? areaId = null)
     {
         var model = new DoctorSearchViewModel
         {
             Term = q,
             SpecializationId = specializationId,
-            ClinicId = clinicId
+            ClinicId = clinicId,
+            AreaId = areaId
         };
 
         var specializations = await _directoryService.GetSpecializations();
@@ -57,6 +58,29 @@ public class DoctorsController : Controller
 
         model.Doctors = doctors.Data ?? new();
 
+        // Area options come from the areas that actually have clinics.
+        var allClinics = (await _directoryService.SearchClinics(null)).Data ?? new();
+
+        model.Areas = allClinics
+            .Where(clinic => clinic.AreaId > 0 && !string.IsNullOrWhiteSpace(clinic.AreaName))
+            .GroupBy(clinic => clinic.AreaId)
+            .Select(group => new MediCare.Common.Dto.TextValueBindingResponseDto
+            {
+                Id = group.Key,
+                Name = string.IsNullOrWhiteSpace(group.First().CityName)
+                    ? group.First().AreaName
+                    : $"{group.First().AreaName} ({group.First().CityName})"
+            })
+            .OrderBy(area => area.Name)
+            .ToList();
+
+        if (areaId.HasValue)
+        {
+            var clinicIdsInArea = allClinics.Where(clinic => clinic.AreaId == areaId.Value).Select(clinic => clinic.ClinicId).ToHashSet();
+
+            model.Doctors = model.Doctors.Where(doctor => doctor.ClinicIds.Any(clinicIdsInArea.Contains)).ToList();
+        }
+
         if (doctors.Code != ResultStatusEnum.Success)
             model.Error = doctors.Message;
 
@@ -64,6 +88,7 @@ public class DoctorsController : Controller
         var clinicsResult = await _directoryService.SearchClinics(q);
         model.ClinicResults = (clinicsResult.Data ?? new())
             .Where(clinic => !clinicId.HasValue || clinic.ClinicId == clinicId.Value)
+            .Where(clinic => !areaId.HasValue || clinic.AreaId == areaId.Value)
             .ToList();
 
         return View(model);

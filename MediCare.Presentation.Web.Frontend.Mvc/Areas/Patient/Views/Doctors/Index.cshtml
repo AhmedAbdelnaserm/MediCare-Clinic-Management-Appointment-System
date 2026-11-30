@@ -38,37 +38,36 @@
         </div>
 
         <div class="field">
-            <label for="specializationName">Specialization</label>
-            <div class="combo" data-combo>
-                <input class="input" id="specializationName" autocomplete="off" data-combo-input
-                       placeholder="All specializations"
-                       value="@(Model.Specializations.FirstOrDefault(x => x.Id == Model.SpecializationId)?.Name)" />
-                <input type="hidden" name="specializationId" value="@Model.SpecializationId" data-combo-value />
-                <div class="combo-list" data-combo-list>
-                    <button type="button" class="combo-item" data-id="" data-name="">All specializations</button>
-                    @foreach (var specialization in Model.Specializations)
-                    {
-                        <button type="button" class="combo-item" data-id="@specialization.Id" data-name="@specialization.Name">@specialization.Name</button>
-                    }
-                </div>
-            </div>
+            <label for="specializationId">Specialization</label>
+            <select class="select" id="specializationId" name="specializationId">
+                <option value="">All specializations</option>
+                @foreach (var specialization in Model.Specializations)
+                {
+                    <option value="@specialization.Id" selected="@(Model.SpecializationId == specialization.Id)">@specialization.Name</option>
+                }
+            </select>
         </div>
 
         <div class="field">
-            <label for="clinicName">Clinic</label>
-            <div class="combo" data-combo>
-                <input class="input" id="clinicName" autocomplete="off" data-combo-input
-                       placeholder="All clinics"
-                       value="@(Model.Clinics.FirstOrDefault(x => x.Id == Model.ClinicId)?.Name)" />
-                <input type="hidden" name="clinicId" value="@Model.ClinicId" data-combo-value />
-                <div class="combo-list" data-combo-list>
-                    <button type="button" class="combo-item" data-id="" data-name="">All clinics</button>
-                    @foreach (var clinic in Model.Clinics)
-                    {
-                        <button type="button" class="combo-item" data-id="@clinic.Id" data-name="@clinic.Name">@clinic.Name</button>
-                    }
-                </div>
-            </div>
+            <label for="areaId">Area</label>
+            <select class="select" id="areaId" name="areaId">
+                <option value="">All areas</option>
+                @foreach (var area in Model.Areas)
+                {
+                    <option value="@area.Id" selected="@(Model.AreaId == area.Id)">@area.Name</option>
+                }
+            </select>
+        </div>
+
+        <div class="field">
+            <label for="clinicId">Clinic</label>
+            <select class="select" id="clinicId" name="clinicId">
+                <option value="">All clinics</option>
+                @foreach (var clinic in Model.Clinics)
+                {
+                    <option value="@clinic.Id" selected="@(Model.ClinicId == clinic.Id)">@clinic.Name</option>
+                }
+            </select>
         </div>
 
         <button type="submit" class="btn-primary">

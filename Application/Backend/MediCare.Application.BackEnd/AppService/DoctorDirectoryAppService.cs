@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using MediCare.Application.BackEnd.Base;
 using MediCare.Application.BackEnd.Dto.DoctorDirectoryDto;
 using MediCare.Application.BackEnd.Localization;
@@ -69,6 +69,7 @@ public class DoctorDirectoryAppService : BaseAppService, IDoctorDirectoryAppServ
             {
                 ClinicId = clinic.ClinicId,
                 Name = ClinicName(clinic),
+                AreaId = clinic.AreaId,
                 Address = clinic.Address,
                 AreaName = clinic.Area == null ? string.Empty : AreaName(clinic.Area),
                 CityName = clinic.Area != null && cityNames.TryGetValue(clinic.Area.CityId, out var city) ? city : string.Empty,

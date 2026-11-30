@@ -6,6 +6,8 @@ public class ClinicSearchResultDto
 
     public string Name { get; set; } = string.Empty;
 
+    public int AreaId { get; set; }
+
     public string Address { get; set; } = string.Empty;
 
     public string AreaName { get; set; } = string.Empty;

@@ -136,6 +136,10 @@ public class MedicalRecordAppService : BaseAppService, IMedicalRecordAppService
         if (request == null || request.AppointmentId <= default(int) || string.IsNullOrWhiteSpace(request.Diagnosis))
             return response.GetErrorResponse("A visit and a diagnosis are required.");
 
+        var textError = ValidateTexts(request.Diagnosis, request.Symptoms, request.TreatmentNotes, request.PrescriptionInstructions, request.PrescriptionItems);
+        if (textError != null)
+            return response.GetErrorResponse(textError);
+
         var doctor = await GetCurrentDoctor();
 
         if (doctor == null)
@@ -311,6 +315,10 @@ public class MedicalRecordAppService : BaseAppService, IMedicalRecordAppService
         if (recordId <= default(int) || request == null || string.IsNullOrWhiteSpace(request.Diagnosis))
             return response.GetErrorResponse("A diagnosis is required.");
 
+        var textError = ValidateTexts(request.Diagnosis, request.Symptoms, request.TreatmentNotes, request.PrescriptionInstructions, request.PrescriptionItems);
+        if (textError != null)
+            return response.GetErrorResponse(textError);
+
         var doctor = await GetCurrentDoctor();
 
         if (doctor == null)
@@ -428,7 +436,70 @@ public class MedicalRecordAppService : BaseAppService, IMedicalRecordAppService
 
             if (!AllowedExtensions.ContainsKey(Path.GetExtension(file.FileName)))
                 return $"\"{file.FileName}\" is not an accepted file type. Use PDF, image, Word or text.";
+
+            if (!ContentMatchesExtension(file))
+                return $"\"{file.FileName}\" does not look like a real {Path.GetExtension(file.FileName).TrimStart('.').ToUpperInvariant()} file.";
         }
+
+        return null;
+    }
+
+    /// <summary>Checks the first bytes of the upload against its extension, so a renamed
+    /// program or script cannot be stored as a PDF or image.</summary>
+    private static bool ContentMatchesExtension(AttachmentUploadDto file)
+    {
+        var stream = file.Content;
+
+        if (stream == null || !stream.CanRead)
+            return false;
+
+        if (!stream.CanSeek)
+            return true;
+
+        var header = new byte[512];
+        var start = stream.Position;
+        var read = stream.Read(header, 0, header.Length);
+        stream.Position = start;
+
+        bool Starts(params byte[] bytes) => read >= bytes.Length && header.Take(bytes.Length).SequenceEqual(bytes);
+
+        return Path.GetExtension(file.FileName).ToLowerInvariant() switch
+        {
+            ".pdf" => Starts(0x25, 0x50, 0x44, 0x46),
+            ".jpg" or ".jpeg" => Starts(0xFF, 0xD8, 0xFF),
+            ".png" => Starts(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A),
+            ".webp" => Starts(0x52, 0x49, 0x46, 0x46) && read >= 12 && header[8] == 0x57 && header[9] == 0x45 && header[10] == 0x42 && header[11] == 0x50,
+            ".docx" => Starts(0x50, 0x4B, 0x03, 0x04),
+            ".doc" => Starts(0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1),
+            ".txt" => !header.Take(read).Contains((byte)0) && !Starts(0x4D, 0x5A),
+            _ => false
+        };
+    }
+
+    private const int MaxDiagnosisLength = 500;
+    private const int MaxLongTextLength = 4000;
+    private const int MaxShortTextLength = 200;
+    private const int MaxPrescriptionItems = 20;
+
+    private static string? ValidateTexts(string? diagnosis, string? symptoms, string? notes, string? instructions,
+        IEnumerable<PrescriptionItemRequestDto>? items)
+    {
+        if ((diagnosis ?? string.Empty).Trim().Length > MaxDiagnosisLength)
+            return $"The diagnosis can be at most {MaxDiagnosisLength} characters.";
+
+        if ((symptoms ?? string.Empty).Length > MaxLongTextLength
+            || (notes ?? string.Empty).Length > MaxLongTextLength
+            || (instructions ?? string.Empty).Length > MaxLongTextLength)
+            return $"Symptoms, notes and instructions can be at most {MaxLongTextLength} characters each.";
+
+        var list = (items ?? Enumerable.Empty<PrescriptionItemRequestDto>()).ToList();
+
+        if (list.Count > MaxPrescriptionItems)
+            return $"A prescription can have at most {MaxPrescriptionItems} medications.";
+
+        if (list.Any(item => new[] { item.MedicationName, item.Dosage, item.Frequency, item.Duration, item.Instructions }
+                .Any(value => (value ?? string.Empty).Length > MaxShortTextLength)))
+            return $"Each medication field can be at most {MaxShortTextLength} characters.";
 
         return null;
     }

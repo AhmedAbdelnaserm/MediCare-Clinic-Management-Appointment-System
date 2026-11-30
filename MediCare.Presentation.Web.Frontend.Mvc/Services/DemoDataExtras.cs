@@ -69,6 +69,26 @@ public static class DemoDataExtras
         var now = DateTime.Now;
         var created = 0;
 
+        // Older demo doctors still carry the placeholder bio. Replace it only when it is unchanged.
+        var olderBios = new Dictionary<string, string>
+        {
+            ["doctor1@medicare.test"] = "Family and internal medicine doctor with 10 years of experience in chronic care and check-ups.",
+            ["doctor2@medicare.test"] = "Cardiologist focused on blood pressure, heart rhythm and preventive care."
+        };
+
+        foreach (var (email, bio) in olderBios)
+        {
+            var user = await userManager.FindByEmailAsync(email);
+            var doctor = user == null ? null : await context.Doctors.FirstOrDefaultAsync(item => item.UserId == user.Id);
+
+            if (doctor != null && string.Equals(doctor.EnDescription, "Demo doctor", StringComparison.Ordinal))
+            {
+                doctor.EnDescription = bio;
+                doctor.ArDescription = bio;
+                await context.SaveChangesAsync();
+            }
+        }
+
         for (var index = 0; index < Clinics.Length; index++)
         {
             var spec = Clinics[index];

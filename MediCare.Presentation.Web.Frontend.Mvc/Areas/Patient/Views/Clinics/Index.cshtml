@@ -5,6 +5,8 @@
     ViewData["PageIcon"] = "clinic";
     ViewData["RoleLabel"] = "Patient";
     var term = ViewBag.Term as string;
+    var areas = ViewBag.Areas as List<(int Id, string Name)> ?? new();
+    var areaId = ViewBag.AreaId as int?;
 }
 
 <div class="page-head">
@@ -28,7 +30,21 @@
             <label for="q">Search</label>
             <input class="input" id="q" name="q" value="@term" placeholder="Clinic name, area or city" />
         </div>
+        <div class="field">
+            <label for="areaId">Area</label>
+            <select class="select" id="areaId" name="areaId">
+                <option value="">All areas</option>
+                @foreach (var area in areas)
+                {
+                    <option value="@area.Id" selected="@(areaId == area.Id)">@area.Name</option>
+                }
+            </select>
+        </div>
         <button type="submit" class="btn-ghost">@DashIcon.Render("search", 15) Search</button>
+        @if (!string.IsNullOrWhiteSpace(term) || areaId.HasValue)
+        {
+            <a class="btn-ghost" asp-area="Patient" asp-controller="Clinics" asp-action="Index">Clear</a>
+        }
     </form>
 </div>
 
@@ -37,7 +53,7 @@
     <section class="panel">
         <div class="empty-state">
             @DashIcon.Render("clinic", 22)
-            <span>@(string.IsNullOrWhiteSpace(term) ? "No clinics yet." : "No clinic matches this search.")</span>
+            <span>@(string.IsNullOrWhiteSpace(term) && !areaId.HasValue ? "No clinics yet." : "No clinic matches this search.")</span>
         </div>
     </section>
 }

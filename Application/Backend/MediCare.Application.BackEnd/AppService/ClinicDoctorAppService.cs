@@ -93,6 +93,9 @@ public class ClinicDoctorAppService : BaseAppService, IClinicDoctorAppService
         if (request.ConsultationDurationMinutes <= default(int))
             return response.GetErrorResponse("Consultation duration must be greater than zero.");
 
+        if (request.ConsultationDurationMinutes > 480)
+            return response.GetErrorResponse("Consultation duration can be at most 480 minutes.");
+
         var validationMessage = ValidateWorkingHours(request.WorkingHours);
 
         if (validationMessage != null)
@@ -173,6 +176,9 @@ public class ClinicDoctorAppService : BaseAppService, IClinicDoctorAppService
 
         if (request.ConsultationDurationMinutes <= default(int))
             return response.GetErrorResponse("Consultation duration must be greater than zero.");
+
+        if (request.ConsultationDurationMinutes > 480)
+            return response.GetErrorResponse("Consultation duration can be at most 480 minutes.");
 
         var validationMessage = ValidateWorkingHours(request.WorkingHours);
 

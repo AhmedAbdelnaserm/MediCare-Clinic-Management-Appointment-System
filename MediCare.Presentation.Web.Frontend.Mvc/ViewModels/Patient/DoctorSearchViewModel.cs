@@ -11,9 +11,13 @@ public class DoctorSearchViewModel
 
     public int? ClinicId { get; set; }
 
+    public int? AreaId { get; set; }
+
     public List<TextValueBindingResponseDto> Specializations { get; set; } = new();
 
     public List<TextValueBindingResponseDto> Clinics { get; set; } = new();
+
+    public List<TextValueBindingResponseDto> Areas { get; set; } = new();
 
     public List<DoctorSearchResultDto> Doctors { get; set; } = new();
 
@@ -21,5 +25,5 @@ public class DoctorSearchViewModel
 
     public string? Error { get; set; }
 
-    public bool HasFilters => !string.IsNullOrWhiteSpace(Term) || SpecializationId.HasValue || ClinicId.HasValue;
+    public bool HasFilters => !string.IsNullOrWhiteSpace(Term) || SpecializationId.HasValue || ClinicId.HasValue || AreaId.HasValue;
 }
