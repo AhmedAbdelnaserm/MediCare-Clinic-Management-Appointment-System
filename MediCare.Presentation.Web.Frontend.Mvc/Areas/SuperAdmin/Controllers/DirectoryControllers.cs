@@ -1,3 +1,4 @@
+using MediCare.Presentation.Web.Frontend.Mvc.Helpers;
 using MediCare.IApplication.BackEnd.IAppService;
 using MediCare.Common.Enum;
 using MediCare.Presentation.Web.Frontend.Mvc.Areas.SuperAdmin.ViewModels;
@@ -17,7 +18,7 @@ public class DoctorsController : Controller
         _directory = directory;
     }
 
-    public async Task<IActionResult> Index(string? name, string? specialization, string? clinic, string? email)
+    public async Task<IActionResult> Index(string? name, string? specialization, string? clinic, string? email, int? page = null, int? pageSize = null)
     {
         var result = await _directory.GetDoctors(null);
 
@@ -36,6 +37,9 @@ public class DoctorsController : Controller
         if (!string.IsNullOrWhiteSpace(email))
             doctors = doctors.Where(d => d.Email.Contains(email.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
 
+        var paged = Paging.Paginate(doctors, page, pageSize);
+        ViewBag.Pager = paged.Pager;
+
         return View(new SuperAdminDoctorsIndexViewModel
         {
             Name = name,
@@ -44,7 +48,7 @@ public class DoctorsController : Controller
             Email = email,
             SpecializationOptions = all.Select(d => d.SpecializationName).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().OrderBy(n => n).ToList(),
             ClinicOptions = all.SelectMany(d => d.ClinicNames).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().OrderBy(n => n).ToList(),
-            Doctors = doctors,
+            Doctors = paged.Items,
             Error = result.Success ? null : result.Error
         });
     }
@@ -73,7 +77,7 @@ public class PatientsController : Controller
         _directory = directory;
     }
 
-    public async Task<IActionResult> Index(string? name, string? email, string? phone)
+    public async Task<IActionResult> Index(string? name, string? email, string? phone, int? page = null, int? pageSize = null)
     {
         var result = await _directory.GetPatients(null);
 
@@ -88,12 +92,15 @@ public class PatientsController : Controller
         if (!string.IsNullOrWhiteSpace(phone))
             patients = patients.Where(p => p.Phone.Contains(phone.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
 
+        var paged = Paging.Paginate(patients, page, pageSize);
+        ViewBag.Pager = paged.Pager;
+
         return View(new SuperAdminPatientsIndexViewModel
         {
             Name = name,
             Email = email,
             Phone = phone,
-            Patients = patients,
+            Patients = paged.Items,
             Error = result.Success ? null : result.Error
         });
     }
@@ -122,7 +129,7 @@ public class AppointmentsController : Controller
         _directory = directory;
     }
 
-    public async Task<IActionResult> Index(string scope = "upcoming", string? patient = null, string? doctor = null, string? clinic = null)
+    public async Task<IActionResult> Index(string scope = "upcoming", string? patient = null, string? doctor = null, string? clinic = null, int? page = null, int? pageSize = null)
     {
         scope = scope is "today" or "past" or "all" ? scope : "upcoming";
         var result = await _directory.GetAppointments(scope, null, null);
@@ -139,6 +146,9 @@ public class AppointmentsController : Controller
         if (!string.IsNullOrWhiteSpace(clinic))
             appointments = appointments.Where(a => string.Equals(a.ClinicName, clinic.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
 
+        var paged = Paging.Paginate(appointments, page, pageSize);
+        ViewBag.Pager = paged.Pager;
+
         return View(new SuperAdminAppointmentsIndexViewModel
         {
             Scope = scope,
@@ -146,7 +156,7 @@ public class AppointmentsController : Controller
             Doctor = doctor,
             Clinic = clinic,
             ClinicOptions = all.Select(a => a.ClinicName).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().OrderBy(n => n).ToList(),
-            Appointments = appointments,
+            Appointments = paged.Items,
             Error = result.Success ? null : result.Error
         });
     }

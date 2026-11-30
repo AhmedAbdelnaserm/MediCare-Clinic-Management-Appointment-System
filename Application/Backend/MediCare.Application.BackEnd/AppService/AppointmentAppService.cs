@@ -526,7 +526,7 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
             .Select(group =>
             {
                 var patient = patients.FirstOrDefault(item => item.PatientId == group.Key);
-                var name = DisplayName(patient?.User?.FullName);
+                var name = DisplayName(patient?.User?.FullName ?? patient?.Name);
 
                 return new DoctorPatientDto
                 {

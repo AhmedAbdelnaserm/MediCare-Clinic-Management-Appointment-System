@@ -1,3 +1,4 @@
+using MediCare.Presentation.Web.Frontend.Mvc.Helpers;
 using MediCare.Common.Enum;
 using MediCare.IApplication.BackEnd.IAppService;
 using MediCare.Presentation.Web.Frontend.Mvc.Services;
@@ -25,7 +26,7 @@ public class AppointmentsController : Controller
         _appointmentEmails = appointmentEmails;
     }
 
-    public async Task<IActionResult> Index(string? scope = null, int? statusId = null, string? patient = null, string? doctor = null)
+    public async Task<IActionResult> Index(string? scope = null, int? statusId = null, string? patient = null, string? doctor = null, int? page = null, int? pageSize = null)
     {
         var response = await _clinicAppointments.GetClinicAppointments(scope, statusId, null);
 
@@ -37,13 +38,16 @@ public class AppointmentsController : Controller
         if (!string.IsNullOrWhiteSpace(doctor))
             appointments = appointments.Where(item => item.DoctorName.Contains(doctor.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
 
+        var paged = Paging.Paginate(appointments, page, pageSize);
+        ViewBag.Pager = paged.Pager;
+
         var model = new ClinicAppointmentsViewModel
         {
             Scope = string.IsNullOrWhiteSpace(scope) ? "today" : scope!,
             StatusId = statusId,
             Patient = patient,
             Doctor = doctor,
-            Appointments = appointments
+            Appointments = paged.Items
         };
 
         if (response.Code != ResultStatusEnum.Success)

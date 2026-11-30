@@ -38,67 +38,82 @@ public class DoctorsController : Controller
         return PhotoResult.From(this, _fileStorage, key);
     }
 
-    public async Task<IActionResult> Index(string? q = null, int? specializationId = null, int? clinicId = null, int? areaId = null)
+    public async Task<IActionResult> Index(
+        string? q = null, int? specializationId = null, int? clinicId = null, int? cityId = null, int? areaId = null,
+        int? page = null, int? clinicPage = null, int? pageSize = null)
     {
+        var specializations = await _directoryService.GetSpecializations();
+        var clinics = await _directoryService.GetClinics();
+        var cities = await _directoryService.GetCityOptions();
+        var areas = await _directoryService.GetAreaOptions();
+
+        var areaOptions = areas.Data ?? new();
+
+        // An area on its own (an old link) brings its city along, so the two filters never disagree.
+        if (areaId.HasValue)
+        {
+            var chosen = areaOptions.FirstOrDefault(area => area.Id == areaId.Value);
+
+            if (chosen == null)
+                areaId = null;
+            else if (!cityId.HasValue || cityId.Value != chosen.CityId)
+                cityId = chosen.CityId;
+        }
+
         var model = new DoctorSearchViewModel
         {
             Term = q,
             SpecializationId = specializationId,
             ClinicId = clinicId,
-            AreaId = areaId
+            CityId = cityId,
+            AreaId = areaId,
+            Specializations = specializations.Data ?? new(),
+            Clinics = clinics.Data ?? new(),
+            Cities = cities.Data ?? new(),
+            Areas = areaOptions
         };
 
-        var specializations = await _directoryService.GetSpecializations();
-        var clinics = await _directoryService.GetClinics();
-
-        model.Specializations = specializations.Data ?? new();
-        model.Clinics = clinics.Data ?? new();
-
         var doctors = await _directoryService.SearchDoctors(null, specializationId, clinicId);
+        var foundDoctors = doctors.Data ?? new();
 
-        model.Doctors = doctors.Data ?? new();
-
-        // The first field is the doctor's name only; specialization, area and clinic have their own fields.
+        // The first field is the doctor's name only; every other filter has its own field.
         if (!string.IsNullOrWhiteSpace(q))
         {
             var nameNeedle = q.Trim();
-            model.Doctors = model.Doctors
+            foundDoctors = foundDoctors
                 .Where(doctor => (doctor.DoctorName ?? string.Empty).Contains(nameNeedle, StringComparison.OrdinalIgnoreCase))
                 .ToList();
         }
 
-        // Area options come from the areas that actually have clinics.
         var allClinics = (await _directoryService.SearchClinics(null)).Data ?? new();
 
-        model.Areas = allClinics
-            .Where(clinic => clinic.AreaId > 0 && !string.IsNullOrWhiteSpace(clinic.AreaName))
-            .GroupBy(clinic => clinic.AreaId)
-            .Select(group => new MediCare.Common.Dto.TextValueBindingResponseDto
-            {
-                Id = group.Key,
-                Name = string.IsNullOrWhiteSpace(group.First().CityName)
-                    ? group.First().AreaName
-                    : $"{group.First().AreaName} ({group.First().CityName})"
-            })
-            .OrderBy(area => area.Name)
+        var clinicsInScope = allClinics
+            .Where(clinic => !cityId.HasValue || clinic.CityId == cityId.Value)
+            .Where(clinic => !areaId.HasValue || clinic.AreaId == areaId.Value)
             .ToList();
 
-        if (areaId.HasValue)
+        if (cityId.HasValue || areaId.HasValue)
         {
-            var clinicIdsInArea = allClinics.Where(clinic => clinic.AreaId == areaId.Value).Select(clinic => clinic.ClinicId).ToHashSet();
+            var clinicIdsInScope = clinicsInScope.Select(clinic => clinic.ClinicId).ToHashSet();
 
-            model.Doctors = model.Doctors.Where(doctor => doctor.ClinicIds.Any(clinicIdsInArea.Contains)).ToList();
+            foundDoctors = foundDoctors.Where(doctor => doctor.ClinicIds.Any(clinicIdsInScope.Contains)).ToList();
         }
 
         if (doctors.Code != ResultStatusEnum.Success)
             model.Error = doctors.Message;
 
-        // All clinics by default; a search term or clinic filter narrows the list.
-        var clinicsResult = await _directoryService.SearchClinics(null);
-        model.ClinicResults = (clinicsResult.Data ?? new())
-            .Where(clinic => !clinicId.HasValue || clinic.ClinicId == clinicId.Value)
-            .Where(clinic => !areaId.HasValue || clinic.AreaId == areaId.Value)
-            .ToList();
+        var pageParams = new[] { "page", "clinicPage" };
+
+        var pagedDoctors = Paging.Paginate(foundDoctors, page, pageSize, "page", pageParams);
+        model.Doctors = pagedDoctors.Items;
+        model.DoctorPager = pagedDoctors.Pager;
+
+        // All clinics by default; the clinic, city and area filters narrow the list.
+        var pagedClinics = Paging.Paginate(
+            clinicsInScope.Where(clinic => !clinicId.HasValue || clinic.ClinicId == clinicId.Value),
+            clinicPage, pageSize, "clinicPage", pageParams);
+        model.ClinicResults = pagedClinics.Items;
+        model.ClinicPager = pagedClinics.Pager;
 
         return View(model);
     }

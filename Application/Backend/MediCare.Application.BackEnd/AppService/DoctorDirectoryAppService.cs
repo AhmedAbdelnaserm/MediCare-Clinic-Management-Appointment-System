@@ -70,6 +70,7 @@ public class DoctorDirectoryAppService : BaseAppService, IDoctorDirectoryAppServ
                 ClinicId = clinic.ClinicId,
                 Name = ClinicName(clinic),
                 AreaId = clinic.AreaId,
+                CityId = clinic.Area?.CityId ?? 0,
                 Address = clinic.Address,
                 AreaName = clinic.Area == null ? string.Empty : AreaName(clinic.Area),
                 CityName = clinic.Area != null && cityNames.TryGetValue(clinic.Area.CityId, out var city) ? city : string.Empty,
@@ -157,6 +158,45 @@ public class DoctorDirectoryAppService : BaseAppService, IDoctorDirectoryAppServ
             {
                 Id = specialization.SpecializationId,
                 Name = string.IsNullOrWhiteSpace(specialization.EnName) ? specialization.ArName : specialization.EnName
+            })
+            .Where(item => !string.IsNullOrWhiteSpace(item.Name))
+            .OrderBy(item => item.Name)
+            .ToList();
+
+        return response.GetSuccessResponse(result, Localization.GeneralSuccess);
+    }
+
+    public async Task<ResponseDto<List<TextValueBindingResponseDto>>> GetCityOptions()
+    {
+        var response = new ResponseDto<List<TextValueBindingResponseDto>>();
+
+        var cities = await UnitOfWork.CityRepository.GetCities();
+
+        var result = cities
+            .Select(city => new TextValueBindingResponseDto
+            {
+                Id = city.CityId,
+                Name = string.IsNullOrWhiteSpace(city.EnName) ? city.ArName : city.EnName
+            })
+            .Where(item => !string.IsNullOrWhiteSpace(item.Name))
+            .OrderBy(item => item.Name)
+            .ToList();
+
+        return response.GetSuccessResponse(result, Localization.GeneralSuccess);
+    }
+
+    public async Task<ResponseDto<List<AreaOptionDto>>> GetAreaOptions()
+    {
+        var response = new ResponseDto<List<AreaOptionDto>>();
+
+        var areas = await UnitOfWork.AreaRepository.GetAreas();
+
+        var result = areas
+            .Select(area => new AreaOptionDto
+            {
+                Id = area.AreaId,
+                CityId = area.CityId,
+                Name = AreaName(area)
             })
             .Where(item => !string.IsNullOrWhiteSpace(item.Name))
             .OrderBy(item => item.Name)

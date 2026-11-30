@@ -1,0 +1,5 @@
+@* Keeps the chosen page size when a filter form is submitted. *@
+@if (Context.Request.Query.ContainsKey("pageSize"))
+{
+    <input type="hidden" name="pageSize" value="@Context.Request.Query["pageSize"].ToString()" />
+}

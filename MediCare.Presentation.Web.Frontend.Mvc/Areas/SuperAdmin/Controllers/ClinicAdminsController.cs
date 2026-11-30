@@ -1,4 +1,5 @@
-﻿using MediCare.Application.Identity.Dto.ClinicAdminDto;
+﻿using MediCare.Presentation.Web.Frontend.Mvc.Helpers;
+using MediCare.Application.Identity.Dto.ClinicAdminDto;
 using MediCare.Common.Dto;
 using MediCare.Common.Enum;
 using MediCare.IApplication.BackEnd.IAppService;
@@ -22,7 +23,7 @@ public class ClinicAdminsController : Controller
         ClinicService = clinicService;
     }
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(int? page = null, int? pageSize = null)
     {
         var response = await ClinicAdminService.GetClinicAdmins();
 
@@ -32,7 +33,10 @@ public class ClinicAdminsController : Controller
             return View(new List<ClinicAdminDto>());
         }
 
-        return View(response.Data ?? new List<ClinicAdminDto>());
+        var paged = Paging.Paginate(response.Data ?? new List<ClinicAdminDto>(), page, pageSize);
+        ViewBag.Pager = paged.Pager;
+
+        return View(paged.Items);
     }
 
     public async Task<IActionResult> Create()

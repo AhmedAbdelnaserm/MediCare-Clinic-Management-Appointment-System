@@ -1,3 +1,4 @@
+using MediCare.Presentation.Web.Frontend.Mvc.Helpers;
 using MediCare.Common.Enum;
 using MediCare.IApplication.BackEnd.IAppService;
 using MediCare.Presentation.Web.Frontend.Mvc.Services;
@@ -27,16 +28,19 @@ public class AppointmentsController : Controller
         _appointmentEmails = appointmentEmails;
     }
 
-    public async Task<IActionResult> Index(string? scope = null)
+    public async Task<IActionResult> Index(string? scope = null, int? page = null, int? pageSize = null)
     {
         var selectedScope = Scopes.Contains(scope) ? scope! : "upcoming";
 
         var response = await _appointmentService.GetMyPatientAppointments(selectedScope);
 
+        var paged = Paging.Paginate(response.Data ?? new(), page, pageSize);
+        ViewBag.Pager = paged.Pager;
+
         var model = new PatientAppointmentsViewModel
         {
             Scope = selectedScope,
-            Appointments = response.Data ?? new()
+            Appointments = paged.Items
         };
 
         if (response.Code != ResultStatusEnum.Success)

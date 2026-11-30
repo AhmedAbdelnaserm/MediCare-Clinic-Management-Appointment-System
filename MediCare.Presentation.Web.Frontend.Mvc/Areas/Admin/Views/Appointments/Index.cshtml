@@ -88,7 +88,9 @@
                 <option value="4" selected="@(Model.StatusId == 4)">No Show</option>
             </select>
         </div>
+        <partial name="~/Views/Shared/Partials/_FilterPaging.cshtml" />
         <button type="submit" class="btn-ghost">@DashIcon.Render("search", 15) Search</button>
+        <a class="btn-ghost" asp-area="Admin" asp-controller="Appointments" asp-action="Index" asp-route-scope="@Model.Scope">Clear</a>
     </form>
 </div>
 
@@ -136,6 +138,10 @@
                 }
             </tbody>
         </table>
+        @if (ViewBag.Pager is PagerModel pager)
+        {
+            <partial name="~/Views/Shared/Partials/_Pager.cshtml" model="pager" />
+        }
     }
     else
     {

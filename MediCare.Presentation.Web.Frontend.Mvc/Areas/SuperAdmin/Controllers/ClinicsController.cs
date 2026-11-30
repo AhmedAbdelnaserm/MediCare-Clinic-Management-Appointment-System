@@ -1,4 +1,5 @@
 ﻿
+using MediCare.Presentation.Web.Frontend.Mvc.Helpers;
 using MediCare.Application.BackEnd.Dto.ClinicDto;
 using MediCare.Common.Dto;
 using MediCare.Common.Enum;
@@ -24,7 +25,7 @@ public class ClinicsController : Controller
         CityService = cityService;
     }
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(int? page = null, int? pageSize = null)
     {
         var response = await ClinicService.GetClinicsForManagement();
 
@@ -34,7 +35,10 @@ public class ClinicsController : Controller
             return View(new List<ClinicDto>());
         }
 
-        return View(response.Data);
+        var paged = Paging.Paginate(response.Data ?? new List<ClinicDto>(), page, pageSize);
+        ViewBag.Pager = paged.Pager;
+
+        return View(paged.Items);
     }
 
     public async Task<IActionResult> Create()

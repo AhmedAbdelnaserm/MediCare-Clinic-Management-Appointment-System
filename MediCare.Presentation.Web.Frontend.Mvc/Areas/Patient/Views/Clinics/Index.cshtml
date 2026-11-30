@@ -5,8 +5,11 @@
     ViewData["PageIcon"] = "clinic";
     ViewData["RoleLabel"] = "Patient";
     var term = ViewBag.Term as string;
-    var areas = ViewBag.Areas as List<(int Id, string Name)> ?? new();
+    var cities = ViewBag.Cities as List<MediCare.Common.Dto.TextValueBindingResponseDto> ?? new();
+    var areas = ViewBag.Areas as List<AreaOptionDto> ?? new();
+    var cityId = ViewBag.CityId as int?;
     var areaId = ViewBag.AreaId as int?;
+    var pager = ViewBag.Pager as PagerModel ?? new PagerModel();
 }
 
 <div class="page-head">
@@ -31,29 +34,40 @@
             <input class="input" id="q" name="q" value="@term" placeholder="e.g. City Care" />
         </div>
         <div class="field">
-            <label for="areaId">Area</label>
-            <select class="select" id="areaId" name="areaId">
-                <option value="">All areas</option>
-                @foreach (var area in areas)
+            <label for="cityId">City</label>
+            <select class="select" id="cityId" name="cityId">
+                <option value="">All cities</option>
+                @foreach (var city in cities)
                 {
-                    <option value="@area.Id" selected="@(areaId == area.Id)">@area.Name</option>
+                    <option value="@city.Id" selected="@(cityId == city.Id)">@city.Name</option>
                 }
             </select>
         </div>
+        <div class="field">
+            <label for="areaId">Area</label>
+            <select class="select" id="areaId" name="areaId" data-depends-on="cityId" data-depends-placeholder="Select a city first">
+                <option value="">All areas</option>
+                @foreach (var area in areas)
+                {
+                    <option value="@area.Id" data-parent="@area.CityId" selected="@(areaId == area.Id)">@area.Name</option>
+                }
+            </select>
+        </div>
+        <partial name="~/Views/Shared/Partials/_FilterPaging.cshtml" />
         <button type="submit" class="btn-ghost">@DashIcon.Render("search", 15) Search</button>
-        @if (!string.IsNullOrWhiteSpace(term) || areaId.HasValue)
+        @if (!string.IsNullOrWhiteSpace(term) || cityId.HasValue || areaId.HasValue)
         {
             <a class="btn-ghost" asp-area="Patient" asp-controller="Clinics" asp-action="Index">Clear</a>
         }
     </form>
 </div>
 
-@if (Model.Count == 0)
+@if (pager.Total == 0)
 {
     <section class="panel">
         <div class="empty-state">
             @DashIcon.Render("clinic", 22)
-            <span>@(string.IsNullOrWhiteSpace(term) && !areaId.HasValue ? "No clinics yet." : "No clinic matches this search.")</span>
+            <span>@(string.IsNullOrWhiteSpace(term) && !cityId.HasValue && !areaId.HasValue ? "No clinics yet." : "No clinic matches this search.")</span>
         </div>
     </section>
 }
@@ -82,4 +96,5 @@ else
             </a>
         }
     </div>
+    <partial name="~/Views/Shared/Partials/_Pager.cshtml" model="pager" />
 }

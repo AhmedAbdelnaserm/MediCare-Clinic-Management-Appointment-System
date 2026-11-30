@@ -1,3 +1,4 @@
+using MediCare.Presentation.Web.Frontend.Mvc.Helpers;
 using MediCare.Common.Enum;
 using MediCare.Common.Interface;
 using MediCare.IApplication.BackEnd.IAppService;
@@ -19,13 +20,16 @@ public class RecordsController : Controller
         _fileStorage = fileStorage;
     }
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(int? page = null, int? pageSize = null)
     {
         var response = await _medicalRecordService.GetMyPatientRecords();
 
         ViewBag.Error = response.Code == ResultStatusEnum.Success ? null : response.Message;
 
-        return View(response.Data ?? new());
+        var paged = Paging.Paginate(response.Data ?? new(), page, pageSize);
+        ViewBag.Pager = paged.Pager;
+
+        return View(paged.Items);
     }
 
     [HttpGet]

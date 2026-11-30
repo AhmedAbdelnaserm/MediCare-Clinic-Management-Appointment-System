@@ -49,12 +49,23 @@
         </div>
 
         <div class="field">
+            <label for="cityId">City</label>
+            <select class="select" id="cityId" name="cityId">
+                <option value="">All cities</option>
+                @foreach (var city in Model.Cities)
+                {
+                    <option value="@city.Id" selected="@(Model.CityId == city.Id)">@city.Name</option>
+                }
+            </select>
+        </div>
+
+        <div class="field">
             <label for="areaId">Area</label>
-            <select class="select" id="areaId" name="areaId">
+            <select class="select" id="areaId" name="areaId" data-depends-on="cityId" data-depends-placeholder="Select a city first">
                 <option value="">All areas</option>
                 @foreach (var area in Model.Areas)
                 {
-                    <option value="@area.Id" selected="@(Model.AreaId == area.Id)">@area.Name</option>
+                    <option value="@area.Id" data-parent="@area.CityId" selected="@(Model.AreaId == area.Id)">@area.Name</option>
                 }
             </select>
         </div>
@@ -69,6 +80,8 @@
                 }
             </select>
         </div>
+
+        <partial name="~/Views/Shared/Partials/_FilterPaging.cshtml" />
 
         <button type="submit" class="btn-primary">
             @DashIcon.Render("search", 15)
@@ -97,10 +110,10 @@
     <section class="panel">
         <div class="panel-head">
             <h2 class="panel-title">Doctors</h2>
-            <span class="panel-link">@Model.Doctors.Count result(s)</span>
+            <span class="panel-link">@Model.DoctorPager.Total result(s)</span>
         </div>
 
-        @if (Model.Doctors.Count > 0)
+        @if (Model.DoctorPager.Total > 0)
         {
             <div class="card-grid card-grid--2">
                 @foreach (var doctor in Model.Doctors)
@@ -147,6 +160,7 @@
                     </article>
                 }
             </div>
+            <partial name="~/Views/Shared/Partials/_Pager.cshtml" model="Model.DoctorPager" />
         }
         else
         {
@@ -160,10 +174,10 @@
     <section class="panel">
         <div class="panel-head">
             <h2 class="panel-title">Clinics</h2>
-            <span class="panel-link">@Model.ClinicResults.Count result(s)</span>
+            <span class="panel-link">@Model.ClinicPager.Total result(s)</span>
         </div>
 
-        @if (Model.ClinicResults.Count > 0)
+        @if (Model.ClinicPager.Total > 0)
         {
             <div class="row-list">
                 @foreach (var clinic in Model.ClinicResults)
@@ -182,6 +196,7 @@
                     </a>
                 }
             </div>
+            <partial name="~/Views/Shared/Partials/_Pager.cshtml" model="Model.ClinicPager" />
         }
         else
         {

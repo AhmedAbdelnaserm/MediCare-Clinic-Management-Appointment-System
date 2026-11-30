@@ -1,4 +1,5 @@
-﻿using MediCare.Application.BackEnd.Dto.ClinicDoctorDto;
+﻿using MediCare.Presentation.Web.Frontend.Mvc.Helpers;
+using MediCare.Application.BackEnd.Dto.ClinicDoctorDto;
 using MediCare.Application.BackEnd.Dto.ClinicDto;
 using MediCare.Application.BackEnd.Dto.DoctorDto;
 using MediCare.Common.Enum;
@@ -19,7 +20,7 @@ public class DoctorsController : Controller
         ClinicDoctorService = clinicDoctorService;
     }
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(int? page = null, int? pageSize = null)
     {
         var response = await ClinicDoctorService.GetClinicDoctors();
 
@@ -29,7 +30,10 @@ public class DoctorsController : Controller
             return View(new List<ClinicDoctorDto>());
         }
 
-        return View(response.Data ?? new List<ClinicDoctorDto>());
+        var paged = Paging.Paginate(response.Data ?? new List<ClinicDoctorDto>(), page, pageSize);
+        ViewBag.Pager = paged.Pager;
+
+        return View(paged.Items);
     }
 
     [HttpGet]

@@ -125,5 +125,9 @@ else
                 </article>
             }
         </div>
+        @if (ViewBag.Pager is PagerModel pager)
+        {
+            <partial name="~/Views/Shared/Partials/_Pager.cshtml" model="pager" />
+        }
     </section>
 }

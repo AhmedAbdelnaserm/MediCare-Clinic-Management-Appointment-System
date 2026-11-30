@@ -1,0 +1,99 @@
+@using Microsoft.AspNetCore.WebUtilities
+@using MediCare.Presentation.Web.Frontend.Mvc.Helpers
+@model PagerModel
+@{
+    var request = Context.Request;
+    var skip = new HashSet<string>(Model.ResetParams.Append(Model.PageParam).Append("pageSize"), StringComparer.OrdinalIgnoreCase);
+    var kept = request.Query
+        .Where(item => !skip.Contains(item.Key))
+        .SelectMany(item => item.Value.Select(value => new KeyValuePair<string, string?>(item.Key, value)))
+        .ToList();
+
+    string PageUrl(int number)
+    {
+        var parameters = new List<KeyValuePair<string, string?>>(kept)
+        {
+            new("pageSize", Model.PageSize.ToString())
+        };
+
+        if (number > 1)
+        {
+            parameters.Add(new(Model.PageParam, number.ToString()));
+        }
+
+        return QueryHelpers.AddQueryString(request.Path.Value ?? "/", parameters);
+    }
+
+    var pages = new List<int>();
+    for (var number = 1; number <= Model.TotalPages; number++)
+    {
+        if (number == 1 || number == Model.TotalPages || Math.Abs(number - Model.Page) <= 2)
+        {
+            pages.Add(number);
+        }
+    }
+}
+
+@if (Model.Total > 0)
+{
+    <nav class="pager" aria-label="Pagination">
+        <div class="pager-info">Showing <strong>@Model.From</strong>-<strong>@Model.To</strong> of <strong>@Model.Total</strong></div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <div class="pager-pages">
+                @if (Model.Page > 1)
+                {
+                    <a class="pager-link" href="@PageUrl(Model.Page - 1)" aria-label="Previous page">&lsaquo;</a>
+                }
+                else
+                {
+                    <span class="pager-link is-disabled" aria-hidden="true">&lsaquo;</span>
+                }
+
+                @{ var previous = 0; }
+                @foreach (var number in pages)
+                {
+                    if (number - previous > 1)
+                    {
+                        <span class="pager-gap">&hellip;</span>
+                    }
+
+                    if (number == Model.Page)
+                    {
+                        <span class="pager-link is-current" aria-current="page">@number</span>
+                    }
+                    else
+                    {
+                        <a class="pager-link" href="@PageUrl(number)">@number</a>
+                    }
+
+                    previous = number;
+                }
+
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a class="pager-link" href="@PageUrl(Model.Page + 1)" aria-label="Next page">&rsaquo;</a>
+                }
+                else
+                {
+                    <span class="pager-link is-disabled" aria-hidden="true">&rsaquo;</span>
+                }
+            </div>
+        }
+
+        <form class="pager-size" method="get" action="@request.Path">
+            @foreach (var item in kept)
+            {
+                <input type="hidden" name="@item.Key" value="@item.Value" />
+            }
+            <label for="pageSize-@Model.PageParam">Per page</label>
+            <select class="select" id="pageSize-@Model.PageParam" name="pageSize" data-no-search onchange="this.form.submit()">
+                @foreach (var size in PagerModel.PageSizes)
+                {
+                    <option value="@size" selected="@(size == Model.PageSize)">@size</option>
+                }
+            </select>
+        </form>
+    </nav>
+}

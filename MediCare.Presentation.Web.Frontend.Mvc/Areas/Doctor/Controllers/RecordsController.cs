@@ -1,3 +1,4 @@
+using MediCare.Presentation.Web.Frontend.Mvc.Helpers;
 using MediCare.Common.Enum;
 using MediCare.IApplication.BackEnd.IAppService;
 using MediCare.Presentation.Web.Frontend.Mvc.ViewModels.Doctor;
@@ -21,7 +22,7 @@ public class RecordsController : Controller
     /// Records this doctor wrote. The service resolves the doctor from the
     /// session, so a doctor can only ever list their own records.
     /// </summary>
-    public async Task<IActionResult> Index(string? patient = null, string? diagnosis = null)
+    public async Task<IActionResult> Index(string? patient = null, string? diagnosis = null, int? page = null, int? pageSize = null)
     {
         var response = await _records.GetMyDoctorRecords(null);
 
@@ -33,11 +34,14 @@ public class RecordsController : Controller
         if (!string.IsNullOrWhiteSpace(diagnosis))
             records = records.Where(record => record.Diagnosis.Contains(diagnosis.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
 
+        var paged = Paging.Paginate(records, page, pageSize);
+        ViewBag.Pager = paged.Pager;
+
         var model = new DoctorRecordsViewModel
         {
             Patient = patient,
             Diagnosis = diagnosis,
-            Records = records
+            Records = paged.Items
         };
 
         if (response.Code != ResultStatusEnum.Success)

@@ -1,3 +1,4 @@
+using MediCare.Presentation.Web.Frontend.Mvc.Helpers;
 using MediCare.Application.BackEnd.Dto.DoctorTimeOffDto;
 using MediCare.Common.Enum;
 using MediCare.IApplication.BackEnd.IAppService;
@@ -27,9 +28,13 @@ public class DoctorTimeOffController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(int? page = null, int? pageSize = null)
     {
         var model = await BuildModel(new AdminTimeOffViewModel());
+
+        var paged = Paging.Paginate(model.TimeOff, page, pageSize);
+        ViewBag.Pager = paged.Pager;
+        model.TimeOff = paged.Items;
 
         return View(model);
     }

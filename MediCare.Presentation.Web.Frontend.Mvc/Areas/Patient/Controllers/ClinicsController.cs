@@ -1,4 +1,5 @@
 using MediCare.Common.Enum;
+using MediCare.Presentation.Web.Frontend.Mvc.Helpers;
 using MediCare.IApplication.BackEnd.IAppService;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,25 +17,34 @@ public class ClinicsController : Controller
         _directoryService = directoryService;
     }
 
-    public async Task<IActionResult> Index(string? q = null, int? areaId = null)
+    public async Task<IActionResult> Index(string? q = null, int? cityId = null, int? areaId = null, int? page = null, int? pageSize = null)
     {
         var response = await _directoryService.SearchClinics(null);
 
-        var everyClinic = (await _directoryService.SearchClinics(null)).Data ?? new();
+        var areaOptions = (await _directoryService.GetAreaOptions()).Data ?? new();
 
-        ViewBag.Areas = everyClinic
-            .Where(clinic => clinic.AreaId > 0 && !string.IsNullOrWhiteSpace(clinic.AreaName))
-            .GroupBy(clinic => clinic.AreaId)
-            .Select(group => (Id: group.Key, Name: string.IsNullOrWhiteSpace(group.First().CityName)
-                ? group.First().AreaName
-                : $"{group.First().AreaName} ({group.First().CityName})"))
-            .OrderBy(area => area.Name)
-            .ToList();
+        // An area on its own (an old link) brings its city along, so the two filters never disagree.
+        if (areaId.HasValue)
+        {
+            var chosen = areaOptions.FirstOrDefault(area => area.Id == areaId.Value);
+
+            if (chosen == null)
+                areaId = null;
+            else
+                cityId = chosen.CityId;
+        }
+
+        ViewBag.Cities = (await _directoryService.GetCityOptions()).Data ?? new();
+        ViewBag.Areas = areaOptions;
+        ViewBag.CityId = cityId;
         ViewBag.AreaId = areaId;
         ViewBag.Term = q;
         ViewBag.Error = response.Code == ResultStatusEnum.Success ? null : response.Message;
 
         var clinics = response.Data ?? new();
+
+        if (cityId.HasValue)
+            clinics = clinics.Where(clinic => clinic.CityId == cityId.Value).ToList();
 
         if (areaId.HasValue)
             clinics = clinics.Where(clinic => clinic.AreaId == areaId.Value).ToList();
@@ -45,7 +55,10 @@ public class ClinicsController : Controller
             clinics = clinics.Where(clinic => (clinic.Name ?? string.Empty).Contains(nameNeedle, StringComparison.OrdinalIgnoreCase)).ToList();
         }
 
-        return View(clinics);
+        var paged = Paging.Paginate(clinics, page, pageSize);
+        ViewBag.Pager = paged.Pager;
+
+        return View(paged.Items);
     }
 
     public async Task<IActionResult> Details(int id)

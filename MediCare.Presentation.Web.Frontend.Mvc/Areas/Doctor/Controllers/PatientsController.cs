@@ -1,3 +1,4 @@
+using MediCare.Presentation.Web.Frontend.Mvc.Helpers;
 using MediCare.Application.BackEnd.Dto.MedicalRecordDto;
 using MediCare.Common.Enum;
 using MediCare.Common.Interface;
@@ -26,14 +27,17 @@ public class PatientsController : Controller
         _fileStorage = fileStorage;
     }
 
-    public async Task<IActionResult> Index(string? term = null)
+    public async Task<IActionResult> Index(string? term = null, int? page = null, int? pageSize = null)
     {
         var response = await _appointmentService.GetMyDoctorPatients(term);
+
+        var paged = Paging.Paginate(response.Data ?? new(), page, pageSize);
+        ViewBag.Pager = paged.Pager;
 
         var model = new DoctorPatientsViewModel
         {
             Term = term,
-            Patients = response.Data ?? new()
+            Patients = paged.Items
         };
 
         if (response.Code != ResultStatusEnum.Success)

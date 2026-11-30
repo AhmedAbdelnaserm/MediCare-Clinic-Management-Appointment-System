@@ -20,4 +20,10 @@ public interface IDoctorDirectoryAppService
     Task<ResponseDto<List<TextValueBindingResponseDto>>> GetSpecializations();
 
     Task<ResponseDto<List<TextValueBindingResponseDto>>> GetClinics();
+
+    /// <summary>Every city, for the City filter.</summary>
+    Task<ResponseDto<List<TextValueBindingResponseDto>>> GetCityOptions();
+
+    /// <summary>Every area with its city, for the dependent Area filter.</summary>
+    Task<ResponseDto<List<AreaOptionDto>>> GetAreaOptions();
 }
