@@ -5,6 +5,8 @@ using MediCare.Application.BackEnd.Dto.ClinicAppointmentDto;
 using MediCare.Application.BackEnd.Localization;
 using MediCare.Common.Dto;
 using MediCare.Common.Enum;
+using MediCare.Common.Helper;
+using MediCare.Common.Helper;
 using MediCare.Common.Interface;
 using MediCare.Core.Entity.Entity;
 using MediCare.Core.IRepository.IUnitOfWork;
@@ -77,7 +79,7 @@ public class ClinicAppointmentAppService : BaseAppService, IClinicAppointmentApp
 
         var appointments = await UnitOfWork.AppointmentRepository.GetByClinicId(staff.ClinicId);
 
-        var now = DateTime.Now;
+        var now = ClinicClock.Now;
 
         var patients = appointments
             .Where(appointment => appointment.Patient != null)
@@ -88,9 +90,11 @@ public class ClinicAppointmentAppService : BaseAppService, IClinicAppointmentApp
                 PatientName = DisplayName(group.First().Patient?.User?.FullName ?? group.First().Patient?.Name),
                 PhoneNumber = group.First().Patient?.User?.PhoneNumber ?? group.First().Patient?.PhoneNumber,
                 Gender = GenderName(group.First().Patient?.GenderId),
-                AppointmentsCount = group.Count(),
+                VisitsCount = group.Count(appointment => appointment.StartAt < now
+                                                      && appointment.AppointmentStatusId != (int)AppointmentStatus.Cancelled),
                 LastVisitAt = group
-                    .Where(appointment => appointment.StartAt < now)
+                    .Where(appointment => appointment.StartAt < now
+                                          && appointment.AppointmentStatusId != (int)AppointmentStatus.Cancelled)
                     .Select(appointment => (DateTime?)appointment.StartAt)
                     .Max(),
                 NextVisitAt = group
@@ -228,7 +232,7 @@ public class ClinicAppointmentAppService : BaseAppService, IClinicAppointmentApp
         if (staff == null)
             return response.GetErrorResponse("Clinic admin was not found for the current user.");
 
-        var day = (date ?? DateTime.Today).Date;
+        var day = (date ?? ClinicClock.Today).Date;
         var dayEnd = day.AddDays(1);
 
         if (doctorId.HasValue && await IsDoctorOnLeave(doctorId.Value, day))
@@ -405,7 +409,7 @@ public class ClinicAppointmentAppService : BaseAppService, IClinicAppointmentApp
         var slot = await UnitOfWork.SlotRepository.FirstOrDefaultAsync(item => item.SlotId == appointment.SlotId);
 
         // Only a slot that has not happened yet goes back to the pool.
-        if (slot != null && slot.SlotDateTime > DateTime.Now)
+        if (slot != null && slot.SlotDateTime > ClinicClock.Now)
         {
             slot.IsAvailable = true;
 
@@ -435,6 +439,59 @@ public class ClinicAppointmentAppService : BaseAppService, IClinicAppointmentApp
         return response.GetSuccessResponse(true, "The appointment was cancelled.");
     }
 
+    /// <summary>Marks a visit at this clinic Completed or No Show, for the desk
+    /// that saw the patient. Only the clinic's own appointments qualify.</summary>
+    public async Task<ResponseDto<bool>> UpdateAppointmentStatus(int appointmentId, int statusId)
+    {
+        var response = new ResponseDto<bool>();
+
+        if (appointmentId <= default(int))
+            return response.GetErrorResponse(Localization.InvalidData);
+
+        if (statusId != (int)AppointmentStatus.Completed && statusId != (int)AppointmentStatus.NoShow)
+            return response.GetErrorResponse("Choose Completed or No Show.");
+
+        var staff = await GetCurrentStaff();
+
+        if (staff == null)
+            return response.GetErrorResponse("Clinic admin was not found for the current user.");
+
+        var appointment = await UnitOfWork.AppointmentRepository.GetAppointment(appointmentId);
+
+        if (appointment == null || appointment.Slot?.ClinicDoctor?.ClinicId != staff.ClinicId)
+            return response.GetErrorResponse("This appointment was not found.");
+
+        if (appointment.AppointmentStatusId == statusId)
+            return response.GetSuccessResponse(true, "This visit already has that status.");
+
+        if (appointment.AppointmentStatusId != (int)AppointmentStatus.Confirmed)
+            return response.GetErrorResponse("Only a confirmed visit can be closed.");
+
+        if (appointment.StartAt > ClinicClock.Now)
+            return response.GetErrorResponse("This visit has not started yet.");
+
+        appointment.AppointmentStatusId = statusId;
+        appointment.LastModificationTime = DateTime.UtcNow;
+        appointment.LastModifierUserId = CurrentUser.UserId;
+
+        UnitOfWork.AppointmentRepository.Update(appointment);
+
+        try
+        {
+            await UnitOfWork.Commit();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Closing appointment {AppointmentId} failed", appointmentId);
+
+            return response.GetErrorResponse("The visit status could not be saved. Please try again.");
+        }
+
+        return response.GetSuccessResponse(true, statusId == (int)AppointmentStatus.Completed
+            ? "Visit marked as completed."
+            : "Visit marked as a no-show.");
+    }
+
     private async Task<ClinicStaff?> GetCurrentStaff()
     {
         var userId = CurrentUser.UserId;
@@ -451,9 +508,9 @@ public class ClinicAppointmentAppService : BaseAppService, IClinicAppointmentApp
 
     private static IEnumerable<Appointment> ApplyScope(IEnumerable<Appointment> appointments, string? scope)
     {
-        var today = DateTime.Today;
+        var today = ClinicClock.Today;
         var tomorrow = today.AddDays(1);
-        var now = DateTime.Now;
+        var now = ClinicClock.Now;
 
         return (scope ?? "all").ToLowerInvariant() switch
         {

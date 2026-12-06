@@ -1,4 +1,4 @@
-﻿@model List<MediCare.Application.BackEnd.Dto.ClinicDoctorDto.ClinicDoctorDto>
+@model List<MediCare.Application.BackEnd.Dto.ClinicDoctorDto.ClinicDoctorDto>
 
 @{
     ViewData["Title"] = "Clinic Doctors";
@@ -51,6 +51,7 @@
                         <th>Doctor</th>
                         <th>Specialization</th>
                         <th>Duration</th>
+                        <th>Visit fee</th>
                         <th>Working Hours</th>
                         <th>Actions</th>
                     </tr>
@@ -70,6 +71,17 @@
 
                             <td>
                                 @doctor.ConsultationDurationMinutes minutes
+                            </td>
+
+                            <td>
+                                @if (doctor.ConsultationFee > 0)
+                                {
+                                    <span>@doctor.ConsultationFee.ToString("0.##") EGP</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Not set</span>
+                                }
                             </td>
 
                             <td>

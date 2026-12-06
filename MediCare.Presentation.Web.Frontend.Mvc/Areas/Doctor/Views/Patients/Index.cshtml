@@ -17,7 +17,7 @@
         if (dateOfBirth == null)
             return "-";
 
-        var today = DateTime.Today;
+        var today = MediCare.Common.Helper.ClinicClock.Today;
         var birth = dateOfBirth.Value.ToDateTime(TimeOnly.MinValue);
         var age = today.Year - birth.Year;
 
@@ -92,7 +92,7 @@
                         </td>
                         <td>@(string.IsNullOrWhiteSpace(patient.Gender) ? "-" : patient.Gender)</td>
                         <td>@Age(patient.DateOfBirth)</td>
-                        <td>@patient.AppointmentsCount</td>
+                        <td>@patient.VisitsCount</td>
                         <td>@(patient.LastVisitAt?.ToString("MMM d, yyyy") ?? "-")</td>
                         <td>@(patient.NextVisitAt?.ToString("MMM d, yyyy hh:mm tt") ?? "-")</td>
                         <td>@patient.RecordsCount</td>

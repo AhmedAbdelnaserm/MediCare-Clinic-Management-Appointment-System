@@ -164,6 +164,18 @@ public class AppointmentsController : Controller
         return RedirectToAction(nameof(Index), new { scope = "upcoming" });
     }
 
+    /// <summary>Marks a visit at this clinic completed or a no-show.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Close(int id, int statusId, string? scope = null)
+    {
+        var response = await _clinicAppointments.UpdateAppointmentStatus(id, statusId);
+
+        TempData[response.Code == ResultStatusEnum.Success ? "ClinicNotice" : "ClinicError"] = response.Message;
+
+        return RedirectToAction(nameof(Index), new { scope = scope ?? "today" });
+    }
+
     private async Task FillBookForm(ClinicBookViewModel model)
     {
         var doctors = await _clinicDoctors.GetClinicDoctors();

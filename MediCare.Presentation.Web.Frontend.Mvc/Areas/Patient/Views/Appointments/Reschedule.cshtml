@@ -1,3 +1,4 @@
+@using MediCare.Common.Helper
 @model PatientRescheduleViewModel
 @{
     ViewData["Title"] = "Reschedule Appointment";
@@ -71,7 +72,7 @@
                 <label for="date">New date</label>
                 <input class="input" type="date" id="date" name="date"
                        value="@Model.Date.ToString("yyyy-MM-dd")"
-                       min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                       min="@ClinicClock.Today.ToString("yyyy-MM-dd")" />
             </div>
         </div>
 

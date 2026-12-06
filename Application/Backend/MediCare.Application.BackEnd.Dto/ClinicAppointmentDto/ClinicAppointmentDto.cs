@@ -10,7 +10,8 @@ public class ClinicPatientDto
 
     public string? Gender { get; set; }
 
-    public int AppointmentsCount { get; set; }
+    /// <summary>Visits that actually happened: past and not cancelled.</summary>
+    public int VisitsCount { get; set; }
 
     public DateTime? LastVisitAt { get; set; }
 

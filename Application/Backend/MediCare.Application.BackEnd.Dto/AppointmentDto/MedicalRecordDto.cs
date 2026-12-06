@@ -30,6 +30,11 @@ public class MedicalRecordDto
 
     public string ClinicName { get; set; } = string.Empty;
 
+
+
+    /// <summary>What the visit costs, so the record page can show the price.</summary>
+    public decimal ConsultationFee { get; set; }
+
     public string? Symptoms { get; set; }
 
     public string Diagnosis { get; set; } = string.Empty;

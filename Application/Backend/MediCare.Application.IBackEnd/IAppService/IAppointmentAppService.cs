@@ -28,6 +28,9 @@ public interface IAppointmentAppService
     Task<ResponseDto<bool>> CancelMyAppointment(int appointmentId, string? reason = null);
 
     /// <summary>Working hours of the signed in doctor grouped by clinic.</summary>
+    /// <summary>Marks one of the doctor's own visits Completed or No Show.</summary>
+    Task<ResponseDto<bool>> CloseMyAppointment(int appointmentId, int statusId);
+
     Task<ResponseDto<List<DoctorScheduleItemDto>>> GetMyDoctorSchedule();
 
     /// <summary>Patients who booked at least one appointment with the signed in doctor.</summary>

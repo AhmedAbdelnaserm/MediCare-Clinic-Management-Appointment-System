@@ -1,3 +1,4 @@
+@using MediCare.Common.Helper
 @model ClinicAdminDashboardViewModel
 @{
     ViewData["Title"] = "Dashboard";
@@ -6,7 +7,7 @@
     ViewData["DisplayName"] = Model.DisplayName;
     ViewData["RoleLabel"] = Model.RoleLabel;
 
-    var todayLabel = DateTime.Now.ToString("ddd, MMM d, yyyy");
+    var todayLabel = ClinicClock.Now.ToString("ddd, MMM d, yyyy");
 }
 
 <div class="page-head">

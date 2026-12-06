@@ -1,5 +1,7 @@
 using System.Globalization;
 using MediCare.Common.Enum;
+using MediCare.Common.Helper;
+using MediCare.Common.Helper;
 using MediCare.Infrastructure.Repository.Context;
 using MediCare.Presentation.Web.Frontend.Mvc.ViewModels.Dashboard;
 using Microsoft.EntityFrameworkCore;
@@ -62,8 +64,8 @@ public class DashboardService : IDashboardService
         };
 
         // ---- trend (selected window) ----
-        var from = DateTime.Today.AddDays(-(days - 1));
-        var to = DateTime.Today.AddDays(1);
+        var from = ClinicClock.Today.AddDays(-(days - 1));
+        var to = ClinicClock.Today.AddDays(1);
 
         var starts = await _db.Appointments
             .Where(a => a.DeleteStatusId == NotDeleted && a.StartAt >= from && a.StartAt < to)
@@ -159,7 +161,7 @@ public class DashboardService : IDashboardService
             ? clinic?.Address ?? string.Empty
             : $"{clinic!.AreaName} - {clinic.Address}";
 
-        var dayStart = DateTime.Today;
+        var dayStart = ClinicClock.Today;
         var dayEnd = dayStart.AddDays(1);
 
         var appointments = await _db.Appointments
@@ -259,7 +261,7 @@ public class DashboardService : IDashboardService
 
         model.ClinicName = clinicName ?? string.Empty;
 
-        var dayStart = DateTime.Today;
+        var dayStart = ClinicClock.Today;
         var dayEnd = dayStart.AddDays(1);
 
         var appointments = await _db.Appointments
@@ -284,9 +286,9 @@ public class DashboardService : IDashboardService
         model.Stats = new List<DashboardStatViewModel>
         {
             new() { Label = "Today's Appointments", Value = appointments.Count.ToString("N0", CultureInfo.InvariantCulture), Icon = "calendar", Tone = "violet" },
-            new() { Label = "Completed", Value = completed.ToString("N0", CultureInfo.InvariantCulture), Icon = "check", Tone = "green" },
-            new() { Label = "Cancelled", Value = cancelled.ToString("N0", CultureInfo.InvariantCulture), Icon = "x", Tone = "red" },
-            new() { Label = "No Show", Value = noShow.ToString("N0", CultureInfo.InvariantCulture), Icon = "hourglass", Tone = "orange" }
+            new() { Label = "Completed today", Value = completed.ToString("N0", CultureInfo.InvariantCulture), Icon = "check", Tone = "green" },
+            new() { Label = "Cancelled today", Value = cancelled.ToString("N0", CultureInfo.InvariantCulture), Icon = "x", Tone = "red" },
+            new() { Label = "No show today", Value = noShow.ToString("N0", CultureInfo.InvariantCulture), Icon = "hourglass", Tone = "orange" }
         };
 
         model.TodaySchedule = appointments
@@ -332,7 +334,7 @@ public class DashboardService : IDashboardService
         if (patientId == null)
             return model;
 
-        var now = DateTime.Now;
+        var now = ClinicClock.Now;
 
         var upcoming = await _db.Appointments
             .Where(a => a.DeleteStatusId == NotDeleted
@@ -512,7 +514,7 @@ public class DashboardService : IDashboardService
 
     private static string RelativeTime(DateTime when)
     {
-        var diff = DateTime.Now - when;
+        var diff = ClinicClock.Now - ClinicClock.FromUtc(when);
 
         if (diff.TotalMinutes < 1)
             return "just now";

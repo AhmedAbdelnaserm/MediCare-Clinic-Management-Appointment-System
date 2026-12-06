@@ -1,4 +1,4 @@
-﻿using MediCare.Application.BackEnd.Dto.ClinicDto;
+using MediCare.Application.BackEnd.Dto.ClinicDto;
 
 namespace MediCare.Application.BackEnd.Dto.ClinicDoctorDto;
 
@@ -17,6 +17,10 @@ public class ClinicDoctorDto
     public string SpecializationName { get; set; } = string.Empty;
 
     public int ConsultationDurationMinutes { get; set; }
+
+    /// <summary>The doctor's visit price, the same number the patient directory shows.
+    /// It is stored on the doctor, so it stays 0 until a clinic sets it here.</summary>
+    public decimal ConsultationFee { get; set; }
 
     public bool IsActive { get; set; }
 

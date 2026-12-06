@@ -1,4 +1,4 @@
-﻿using MediCare.Application.BackEnd.Dto.AppointmentDto;
+using MediCare.Application.BackEnd.Dto.AppointmentDto;
 using MediCare.Application.BackEnd.Dto.ClinicAppointmentDto;
 using MediCare.Common.Dto;
 
@@ -24,4 +24,7 @@ public interface IClinicAppointmentAppService
 
     /// <summary>Cancels an appointment at the clinic and frees its slot.</summary>
     Task<ResponseDto<bool>> CancelAppointment(int appointmentId, string? reason = null);
+
+    /// <summary>Marks a visit at this clinic Completed or No Show.</summary>
+    Task<ResponseDto<bool>> UpdateAppointmentStatus(int appointmentId, int statusId);
 }

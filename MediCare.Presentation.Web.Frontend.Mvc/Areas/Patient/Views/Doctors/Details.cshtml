@@ -49,7 +49,16 @@
         </div>
         <div class="detail-item">
             <div class="detail-label">Consultation fee</div>
-            <div class="detail-value">@Model.ConsultationFee.ToString("0.##") EGP / visit</div>
+            <div class="detail-value">
+                @if (Model.ConsultationFee > 0)
+                {
+                    <span>@Model.ConsultationFee.ToString("0.##") EGP / visit</span>
+                }
+                else
+                {
+                    <span>Fee not set</span>
+                }
+            </div>
         </div>
         <div class="detail-item detail-item--wide">
             <div class="detail-label">Clinics</div>

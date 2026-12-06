@@ -77,7 +77,16 @@
                         </div>
                     </div>
                     <div class="entity-foot">
-                        <div class="entity-fee">@doctor.ConsultationFee.ToString("0.##") <span>EGP / visit</span></div>
+                        <div class="entity-fee">
+                            @if (doctor.ConsultationFee > 0)
+                            {
+                                @doctor.ConsultationFee.ToString("0.##") <span>EGP / visit</span>
+                            }
+                            else
+                            {
+                                <span>Fee not set</span>
+                            }
+                        </div>
                         <span class="stat-link-hint">@DashIcon.Render("arrow-right", 14)</span>
                     </div>
                 </a>

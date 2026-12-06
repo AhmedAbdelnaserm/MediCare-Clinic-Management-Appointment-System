@@ -4,6 +4,8 @@ using MediCare.Application.BackEnd.Dto.SlotDto;
 using MediCare.Application.BackEnd.Localization;
 using MediCare.Common.Dto;
 using MediCare.Common.Enum;
+using MediCare.Common.Helper;
+using MediCare.Common.Helper;
 using MediCare.Common.Interface;
 using MediCare.Core.Entity.Entity;
 using MediCare.Core.IRepository.IUnitOfWork;
@@ -50,7 +52,7 @@ public class SlotGenerationAppService : BaseAppService, ISlotGenerationAppServic
         if (scope.Error != null)
             return response.GetErrorResponse(scope.Error);
 
-        var now = DateTime.Now;
+        var now = ClinicClock.Now;
         var until = now.Date.AddDays(ClampDays(days));
 
         var result = new List<ClinicDoctorSlotOverviewDto>();
@@ -104,7 +106,7 @@ public class SlotGenerationAppService : BaseAppService, ISlotGenerationAppServic
         if (scope.Error != null)
             return response.GetErrorResponse(scope.Error);
 
-        var now = DateTime.Now;
+        var now = ClinicClock.Now;
         var from = (request.DateFrom?.Date ?? now.Date);
 
         if (from < now.Date)

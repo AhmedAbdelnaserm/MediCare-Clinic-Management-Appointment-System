@@ -74,7 +74,7 @@
     </div>
     <div class="info-tile">
         <div class="info-label">Visits with you</div>
-        <div class="info-value">@(patient?.AppointmentsCount ?? 0)</div>
+        <div class="info-value">@(patient?.VisitsCount ?? 0)</div>
     </div>
     <div class="info-tile">
         <div class="info-label">Last visit</div>
@@ -124,6 +124,10 @@
                                     @if (!string.IsNullOrWhiteSpace(record.ClinicName))
                                     {
                                         <span>· @record.ClinicName</span>
+                                    }
+                                    @if (record.ConsultationFee > 0)
+                                    {
+                                        <span>· Visit fee @record.ConsultationFee.ToString("0.##") EGP</span>
                                     }
                                 </div>
                             </div>

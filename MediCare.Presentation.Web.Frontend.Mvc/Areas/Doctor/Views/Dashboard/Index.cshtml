@@ -1,3 +1,4 @@
+@using MediCare.Common.Helper
 @model DoctorDashboardViewModel
 @{
     ViewData["Title"] = "Dashboard";
@@ -32,7 +33,7 @@
     <div class="page-head-right">
         <span class="chip">
             @DashIcon.Render("calendar", 15)
-            @DateTime.Now.ToString("ddd, MMM d, yyyy")
+            @ClinicClock.Now.ToString("ddd, MMM d, yyyy")
         </span>
     </div>
 </div>

@@ -152,7 +152,14 @@
 
                         <div class="entity-foot">
                             <div class="entity-fee">
-                                @doctor.ConsultationFee.ToString("0.##") <span>EGP / visit</span>
+                                @if (doctor.ConsultationFee > 0)
+                                {
+                                    @doctor.ConsultationFee.ToString("0.##") <span>EGP / visit</span>
+                                }
+                                else
+                                {
+                                    <span>Fee not set</span>
+                                }
                             </div>
                             <a class="btn-ghost" asp-area="Patient" asp-controller="Appointments" asp-action="Book"
                                asp-route-doctorId="@doctor.DoctorId">Book</a>

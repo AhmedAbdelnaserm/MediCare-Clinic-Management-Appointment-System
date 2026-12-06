@@ -83,7 +83,7 @@
                             </span>
                         </td>
                         <td>@(string.IsNullOrWhiteSpace(patient.PhoneNumber) ? "-" : patient.PhoneNumber)</td>
-                        <td>@patient.AppointmentsCount</td>
+                        <td>@patient.VisitsCount</td>
                         <td>@(patient.LastVisitAt?.ToString("MMM d, yyyy") ?? "-")</td>
                         <td>@(patient.NextVisitAt?.ToString("MMM d, hh:mm tt") ?? "-")</td>
                         <td>

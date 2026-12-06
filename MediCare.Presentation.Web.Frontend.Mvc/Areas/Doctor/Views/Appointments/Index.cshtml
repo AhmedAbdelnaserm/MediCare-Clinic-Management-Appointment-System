@@ -1,3 +1,4 @@
+@using MediCare.Common.Helper
 @model DoctorAppointmentsViewModel
 @{
     ViewData["Title"] = "My Appointments";
@@ -36,6 +37,26 @@
         </a>
     </div>
 </div>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--green">@DashIcon.Render("check", 20)</span>
+        <div>
+            <div class="row-title">@success</div>
+        </div>
+    </div>
+}
+
+@if (TempData["Error"] is string failure)
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div>
+            <div class="row-title">@failure</div>
+        </div>
+    </div>
+}
 
 <div class="toolbar">
     <div class="tab-row">
@@ -117,6 +138,21 @@
                                         Record
                                         @DashIcon.Render("chevron-right", 13)
                                     </a>
+                                }
+                                @if (appointment.AppointmentStatusId == 1 && appointment.StartAt <= ClinicClock.Now)
+                                {
+                                    <form method="post" asp-area="Doctor" asp-controller="Appointments" asp-action="Close"
+                                          asp-route-id="@appointment.AppointmentId" asp-route-statusId="3" asp-route-scope="@Model.Scope"
+                                          class="m-0">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="panel-link">Complete</button>
+                                    </form>
+                                    <form method="post" asp-area="Doctor" asp-controller="Appointments" asp-action="Close"
+                                          asp-route-id="@appointment.AppointmentId" asp-route-statusId="4" asp-route-scope="@Model.Scope"
+                                          class="m-0" onsubmit="return confirm('Mark this visit as a no-show?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="panel-link panel-link--danger">No show</button>
+                                    </form>
                                 }
                             </div>
                         </td>

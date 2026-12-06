@@ -61,6 +61,10 @@ else
                                 {
                                     <span>· @record.ClinicName</span>
                                 }
+                                @if (record.ConsultationFee > 0)
+                                {
+                                    <span>· Visit fee @record.ConsultationFee.ToString("0.##") EGP</span>
+                                }
                             </div>
                         </div>
                         <span class="badge badge--muted">@record.PrescriptionsCount prescription(s)</span>

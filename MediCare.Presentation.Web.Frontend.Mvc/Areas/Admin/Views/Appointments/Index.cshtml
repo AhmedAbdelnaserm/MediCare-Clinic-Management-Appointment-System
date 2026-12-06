@@ -1,3 +1,4 @@
+@using MediCare.Common.Helper
 @model ClinicAppointmentsViewModel
 @{
     ViewData["Title"] = "Clinic Appointments";
@@ -43,6 +44,16 @@
         <span class="stat-icon stat-icon--green">@DashIcon.Render("check", 20)</span>
         <div>
             <div class="row-title">@notice</div>
+        </div>
+    </div>
+}
+
+@if (TempData["ClinicError"] is string clinicError)
+{
+    <div class="card notice">
+        <span class="stat-icon stat-icon--orange">@DashIcon.Render("info", 20)</span>
+        <div>
+            <div class="row-title">@clinicError</div>
         </div>
     </div>
 }
@@ -122,12 +133,30 @@
                         <td>
                             @if (appointment.AppointmentStatusId == 1)
                             {
-                                <form method="post" asp-area="Admin" asp-controller="Appointments" asp-action="Cancel"
-                                      asp-route-id="@appointment.AppointmentId" class="m-0"
-                                      onsubmit="return confirm('Cancel this appointment?');">
-                                    @Html.AntiForgeryToken()
-                                    <button type="submit" class="panel-link panel-link--danger">Cancel</button>
-                                </form>
+                                <div class="d-flex align-items-center gap-3">
+                                    <form method="post" asp-area="Admin" asp-controller="Appointments" asp-action="Cancel"
+                                          asp-route-id="@appointment.AppointmentId" class="m-0"
+                                          onsubmit="return confirm('Cancel this appointment?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="panel-link panel-link--danger">Cancel</button>
+                                    </form>
+
+                                    @if (appointment.StartAt <= ClinicClock.Now)
+                                    {
+                                        <form method="post" asp-area="Admin" asp-controller="Appointments" asp-action="Close"
+                                              asp-route-id="@appointment.AppointmentId" asp-route-statusId="3" asp-route-scope="@Model.Scope"
+                                              class="m-0">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="panel-link">Complete</button>
+                                        </form>
+                                        <form method="post" asp-area="Admin" asp-controller="Appointments" asp-action="Close"
+                                              asp-route-id="@appointment.AppointmentId" asp-route-statusId="4" asp-route-scope="@Model.Scope"
+                                              class="m-0" onsubmit="return confirm('Mark this visit as a no-show?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="panel-link panel-link--danger">No show</button>
+                                        </form>
+                                    }
+                                </div>
                             }
                             else
                             {

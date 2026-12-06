@@ -4,6 +4,8 @@ using MediCare.Application.BackEnd.Dto.DoctorTimeOffDto;
 using MediCare.Application.BackEnd.Localization;
 using MediCare.Common.Dto;
 using MediCare.Common.Enum;
+using MediCare.Common.Helper;
+using MediCare.Common.Helper;
 using MediCare.Common.Interface;
 using MediCare.Core.Entity.Entity;
 using MediCare.Core.IRepository.IUnitOfWork;
@@ -76,7 +78,7 @@ public class DoctorTimeOffAppService : BaseAppService, IDoctorTimeOffAppService
         if (end < start)
             return response.GetErrorResponse("The last day cannot be before the first day.");
 
-        if (start < DateTime.Today)
+        if (start < ClinicClock.Today)
             return response.GetErrorResponse("Time off cannot start in the past.");
 
         if ((end - start).TotalDays + 1 > MaxLeaveDays)
@@ -98,7 +100,7 @@ public class DoctorTimeOffAppService : BaseAppService, IDoctorTimeOffAppService
             return response.GetErrorResponse("This doctor already has time off that overlaps these days.");
 
         var userId = CurrentUser.UserId;
-        var now = DateTime.Now;
+        var now = ClinicClock.Now;
         var endExclusive = end.AddDays(1);
 
         var leave = new DoctorTimeOff
@@ -146,8 +148,10 @@ public class DoctorTimeOffAppService : BaseAppService, IDoctorTimeOffAppService
                 booking.LastModificationTime = DateTime.UtcNow;
                 booking.LastModifierUserId = userId;
 
-                if (booking.Slot != null && booking.Slot.SlotDateTime > now)
-                    booking.Slot.IsAvailable = true;
+                // The slot stays closed: the doctor is off that day, so it must
+                // never come back as bookable while the leave is in place.
+                if (booking.Slot != null)
+                    booking.Slot.IsAvailable = false;
 
                 UnitOfWork.AppointmentRepository.Update(booking);
 
@@ -253,10 +257,95 @@ public class DoctorTimeOffAppService : BaseAppService, IDoctorTimeOffAppService
 
         UnitOfWork.DoctorTimeOffRepository.Update(leave);
 
+        // Removing a leave puts the days back on sale straight away. The slots were
+        // closed when the leave was saved, so waiting for the next slot generation
+        // run leaves the doctor with a smaller slot count than the schedule says.
+        var reopened = await ReopenSlotsAsync(leave);
+
         await UnitOfWork.Commit();
 
         return response.GetSuccessResponse(true,
-            "Time off removed. Run slot generation to open slots on those days again.");
+            reopened == 0
+                ? "Time off removed."
+                : $"Time off removed. {reopened} slot(s) are bookable again.");
+    }
+
+    /// <summary>Reopens the slots of a removed leave: future, inside the working
+    /// hours, not covered by another leave, and without a live booking.</summary>
+    private async Task<int> ReopenSlotsAsync(DoctorTimeOff leave)
+    {
+        var now = ClinicClock.Now;
+
+        var from = leave.StartDate.Date;
+
+        if (from < now.Date)
+            from = now.Date;
+
+        var to = leave.EndDate.Date.AddDays(1);
+
+        if (to <= now)
+            return 0;
+
+        var clinicDoctors = await UnitOfWork.ClinicDoctorRepository.GetWhereAsync(
+            row => row.DoctorId == leave.DoctorId && row.DeleteStatusId == NotDeleted,
+            "WorkingHours");
+
+        var otherLeaves = await UnitOfWork.DoctorTimeOffRepository.GetCovering(leave.DoctorId, from, to);
+
+        var reopened = 0;
+
+        foreach (var clinicDoctor in clinicDoctors)
+        {
+            var hours = clinicDoctor.WorkingHours
+                .Where(hour => hour.DeleteStatusId == NotDeleted)
+                .ToList();
+
+            if (hours.Count == 0)
+                continue;
+
+            var slots = await UnitOfWork.SlotRepository.GetWhereAsync(
+                slot => slot.ClinicDoctorId == clinicDoctor.ClinicDoctorId
+                        && slot.SlotDateTime >= from
+                        && slot.SlotDateTime < to,
+                "Appointments");
+
+            foreach (var slot in slots)
+            {
+                if (slot.DeleteStatusId == NotDeleted || slot.SlotDateTime < now)
+                    continue;
+
+                var booked = slot.Appointments != null && slot.Appointments.Any(appointment =>
+                    appointment.AppointmentStatusId != (int)AppointmentStatus.Cancelled
+                    && appointment.DeleteStatusId == NotDeleted);
+
+                if (booked)
+                    continue;
+
+                var covered = hours.Any(hour => hour.DayOfWeek == slot.SlotDateTime.DayOfWeek
+                    && slot.SlotDateTime.TimeOfDay >= hour.StartTime.ToTimeSpan()
+                    && slot.SlotDateTime.AddMinutes(clinicDoctor.ConsultationDurationMinutes).TimeOfDay <= hour.EndTime.ToTimeSpan());
+
+                if (!covered)
+                    continue;
+
+                var stillOff = otherLeaves.Any(other => other.DoctorTimeOffId != leave.DoctorTimeOffId
+                    && other.StartDate.Date <= slot.SlotDateTime.Date
+                    && slot.SlotDateTime.Date <= other.EndDate.Date);
+
+                if (stillOff)
+                    continue;
+
+                slot.DeleteStatusId = NotDeleted;
+                slot.IsAvailable = true;
+                slot.LastModificationTime = DateTime.UtcNow;
+                slot.LastModifierUserId = CurrentUser.UserId;
+
+                UnitOfWork.SlotRepository.Update(slot);
+                reopened++;
+            }
+        }
+
+        return reopened;
     }
 
     /// <summary>The clinic doctors of the signed in clinic admin.</summary>

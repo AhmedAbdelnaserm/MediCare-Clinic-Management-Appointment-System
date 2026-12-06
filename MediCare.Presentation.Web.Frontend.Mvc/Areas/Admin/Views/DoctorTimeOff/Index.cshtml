@@ -1,3 +1,4 @@
+@using MediCare.Common.Helper
 @model AdminTimeOffViewModel
 @{
     ViewData["Title"] = "Doctor Time Off";
@@ -68,13 +69,13 @@
             <label for="startDate">First day</label>
             <input class="select" type="date" id="startDate" name="StartDate"
                    value="@Model.StartDate.ToString("yyyy-MM-dd")"
-                   min="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                   min="@ClinicClock.Today.ToString("yyyy-MM-dd")" required />
         </div>
         <div class="field">
             <label for="endDate">Last day</label>
             <input class="select" type="date" id="endDate" name="EndDate"
                    value="@Model.EndDate.ToString("yyyy-MM-dd")"
-                   min="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                   min="@ClinicClock.Today.ToString("yyyy-MM-dd")" required />
         </div>
         <div class="field">
             <label for="reason">Reason (optional)</label>
@@ -89,7 +90,7 @@
     <div class="panel-head">
         <div>
             <h2 class="panel-title">Saved time off</h2>
-            <p class="panel-sub">Removing a leave does not reopen its slots by itself; run slot generation afterwards.</p>
+            <p class="panel-sub">Removing a leave puts its slots back on sale straight away.</p>
         </div>
     </div>
 
@@ -125,7 +126,7 @@
                         <td>
                             <form method="post" asp-area="Admin" asp-controller="DoctorTimeOff" asp-action="Delete"
                                   asp-route-id="@item.DoctorTimeOffId"
-                                  onsubmit="return confirm('Remove this time off? Slots on these days stay closed until you run slot generation.');">
+                                  onsubmit="return confirm('Remove this time off? Its slots become bookable again.');">
                                 @Html.AntiForgeryToken()
                                 <button type="submit" class="btn-ghost">@DashIcon.Render("x", 15) Remove</button>
                             </form>

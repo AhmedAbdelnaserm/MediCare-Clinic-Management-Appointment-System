@@ -1,4 +1,5 @@
 using MediCare.Common.Enum;
+using MediCare.Common.Helper;
 using MediCare.Core.Entity.Entity;
 using MediCare.Infrastructure.Repository.Context;
 using Microsoft.EntityFrameworkCore;
@@ -71,7 +72,7 @@ public class AppointmentEmailService : IAppointmentEmailService
     public async Task<int> SendDueRemindersAsync()
     {
         var window = TimeSpan.FromMinutes(Math.Max(15, _settings.Value.WindowMinutes));
-        var now = DateTime.Now;
+        var now = ClinicClock.Now;
         var until = now.Add(window);
 
         var due = await DueQuery()

@@ -5,6 +5,9 @@ using MediCare.Application.BackEnd.Dto.ClinicAppointmentDto;
 using MediCare.Application.BackEnd.Localization;
 using MediCare.Common.Dto;
 using MediCare.Common.Enum;
+using MediCare.Common.Helper;
+using MediCare.Common.Helper;
+using MediCare.Common.Helper;
 using MediCare.Common.Interface;
 using MediCare.Core.Entity.Entity;
 using MediCare.Core.IRepository.IUnitOfWork;
@@ -100,7 +103,7 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
             ClinicName = ClinicName(appointment.Slot?.ClinicDoctor?.Clinic),
             CancellationReason = appointment.CancellationReason,
             CanReschedule = appointment.AppointmentStatusId == (int)AppointmentStatus.Confirmed
-                            && appointment.StartAt > DateTime.Now
+                            && appointment.StartAt > ClinicClock.Now
         };
 
         return response.GetSuccessResponse(details, Localization.GeneralSuccess);
@@ -118,8 +121,8 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
         if (patient == null)
             return response.GetErrorResponse("Patient profile was not found for the current user.");
 
-        var day = (date ?? DateTime.Today).Date;
-        var from = day <= DateTime.Today ? DateTime.Now : day;
+        var day = (date ?? ClinicClock.Today).Date;
+        var from = day <= ClinicClock.Today ? ClinicClock.Now : day;
         var dayEnd = day.AddDays(1);
 
         if (await IsDoctorOnLeave(doctorId, day))
@@ -176,7 +179,7 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
         if (!slot.IsAvailable)
             return response.GetErrorResponse("This slot is already booked.");
 
-        if (slot.SlotDateTime <= DateTime.Now)
+        if (slot.SlotDateTime <= ClinicClock.Now)
             return response.GetErrorResponse("This slot has already passed.");
 
         if (slot.ClinicDoctor?.IsActive == false)
@@ -281,7 +284,7 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
         if (appointment.AppointmentStatusId != (int)AppointmentStatus.Confirmed)
             return response.GetErrorResponse("Only a confirmed appointment can be rescheduled.");
 
-        if (appointment.StartAt <= DateTime.Now)
+        if (appointment.StartAt <= ClinicClock.Now)
             return response.GetErrorResponse("A past appointment cannot be rescheduled.");
 
         var newSlot = await UnitOfWork.SlotRepository.FirstOrDefaultAsync(
@@ -294,7 +297,7 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
         if (!newSlot.IsAvailable)
             return response.GetErrorResponse("This slot is already booked.");
 
-        if (newSlot.SlotDateTime <= DateTime.Now)
+        if (newSlot.SlotDateTime <= ClinicClock.Now)
             return response.GetErrorResponse("This slot has already passed.");
 
         if (newSlot.ClinicDoctor?.DoctorId != appointment.Slot?.ClinicDoctor?.DoctorId)
@@ -335,7 +338,7 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
         newSlot.IsAvailable = false;
 
         // Only a slot that has not happened yet goes back to the pool.
-        if (oldSlot != null && oldSlot.SlotDateTime > DateTime.Now)
+        if (oldSlot != null && oldSlot.SlotDateTime > ClinicClock.Now)
             oldSlot.IsAvailable = true;
 
         try
@@ -407,7 +410,7 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
         if (appointment.AppointmentStatusId != (int)AppointmentStatus.Confirmed)
             return response.GetErrorResponse("Only a confirmed appointment can be cancelled.");
 
-        if (appointment.StartAt <= DateTime.Now)
+        if (appointment.StartAt <= ClinicClock.Now)
             return response.GetErrorResponse("A past appointment cannot be cancelled.");
 
         var cleanReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
@@ -424,7 +427,7 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
         appointment.LastModifierUserId = CurrentUser.UserId;
 
         // Only a slot that has not happened yet goes back to the pool.
-        if (slot != null && slot.SlotDateTime > DateTime.Now)
+        if (slot != null && slot.SlotDateTime > ClinicClock.Now)
         {
             slot.IsAvailable = true;
             UnitOfWork.SlotRepository.Update(slot);
@@ -465,6 +468,57 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
         }
 
         return response.GetSuccessResponse(true, "Your appointment was cancelled.");
+    }
+
+    /// <summary>Closes one of the signed in doctor's visits as completed or a
+    /// no-show. The visit has to be theirs, confirmed, and already started.</summary>
+    public async Task<ResponseDto<bool>> CloseMyAppointment(int appointmentId, int statusId)
+    {
+        var response = new ResponseDto<bool>();
+
+        if (statusId != (int)AppointmentStatus.Completed && statusId != (int)AppointmentStatus.NoShow)
+            return response.GetErrorResponse("Choose Completed or No Show.");
+
+        var doctor = await GetCurrentDoctor();
+
+        if (doctor == null)
+            return response.GetErrorResponse("Doctor profile was not found for the current user.");
+
+        var appointment = await UnitOfWork.AppointmentRepository.GetAppointment(appointmentId);
+
+        // The id comes from the form, so it has to belong to this doctor.
+        if (appointment == null || appointment.Slot?.ClinicDoctor?.DoctorId != doctor.DoctorId)
+            return response.GetErrorResponse("This appointment was not found.");
+
+        if (appointment.AppointmentStatusId == statusId)
+            return response.GetSuccessResponse(true, "This visit already has that status.");
+
+        if (appointment.AppointmentStatusId != (int)AppointmentStatus.Confirmed)
+            return response.GetErrorResponse("Only a confirmed visit can be closed.");
+
+        if (appointment.StartAt > ClinicClock.Now)
+            return response.GetErrorResponse("This visit has not started yet.");
+
+        appointment.AppointmentStatusId = statusId;
+        appointment.LastModificationTime = DateTime.UtcNow;
+        appointment.LastModifierUserId = CurrentUser.UserId;
+
+        UnitOfWork.AppointmentRepository.Update(appointment);
+
+        try
+        {
+            await UnitOfWork.Commit();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Closing appointment {AppointmentId} failed", appointmentId);
+
+            return response.GetErrorResponse("The visit status could not be saved. Please try again.");
+        }
+
+        return response.GetSuccessResponse(true, statusId == (int)AppointmentStatus.Completed
+            ? "Visit marked as completed."
+            : "Visit marked as a no-show.");
     }
 
     public async Task<ResponseDto<List<DoctorScheduleItemDto>>> GetMyDoctorSchedule()
@@ -518,7 +572,7 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
         var records = await UnitOfWork.MedicalRecordRepository.GetWhereAsync(
             record => record.DoctorId == doctor.DoctorId && record.DeleteStatusId == NotDeleted);
 
-        var now = DateTime.Now;
+        var now = ClinicClock.Now;
         var normalizedTerm = string.IsNullOrWhiteSpace(term) ? null : term.Trim().ToLowerInvariant();
 
         var result = appointments
@@ -534,9 +588,11 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
                     PatientName = name,
                     Gender = GenderName(patient?.GenderId),
                     DateOfBirth = patient?.DateOfBirth,
-                    AppointmentsCount = group.Count(),
+                    VisitsCount = group.Count(appointment => appointment.StartAt < now
+                                                          && appointment.AppointmentStatusId != (int)AppointmentStatus.Cancelled),
                     LastVisitAt = group
-                        .Where(appointment => appointment.StartAt < now)
+                        .Where(appointment => appointment.StartAt < now
+                                              && appointment.AppointmentStatusId != (int)AppointmentStatus.Cancelled)
                         .OrderByDescending(appointment => appointment.StartAt)
                         .Select(appointment => (DateTime?)appointment.StartAt)
                         .FirstOrDefault(),
@@ -582,17 +638,19 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
 
     private static IEnumerable<Appointment> ApplyScope(IEnumerable<Appointment> appointments, string? scope)
     {
-        var today = DateTime.Today;
+        var today = ClinicClock.Today;
         var tomorrow = today.AddDays(1);
-        var now = DateTime.Now;
+        var now = ClinicClock.Now;
 
         return (scope ?? "all").ToLowerInvariant() switch
         {
             "today" => appointments
                 .Where(appointment => appointment.StartAt >= today && appointment.StartAt < tomorrow)
                 .OrderBy(appointment => appointment.StartAt),
+            // A cancelled visit is never upcoming, even before its time has passed.
             "upcoming" => appointments
-                .Where(appointment => appointment.StartAt >= now)
+                .Where(appointment => appointment.StartAt >= now
+                                      && appointment.AppointmentStatusId != (int)AppointmentStatus.Cancelled)
                 .OrderBy(appointment => appointment.StartAt),
             "past" => appointments
                 .Where(appointment => appointment.StartAt < now)

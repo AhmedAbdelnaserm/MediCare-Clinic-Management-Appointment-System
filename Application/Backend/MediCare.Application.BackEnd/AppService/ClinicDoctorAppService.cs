@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using MediCare.Application.BackEnd.Base;
 using MediCare.Application.BackEnd.Dto.ClinicDoctorDto;
 using MediCare.Application.BackEnd.Dto.ClinicDto;
@@ -6,6 +6,8 @@ using MediCare.Application.BackEnd.Dto.DoctorDto;
 using MediCare.Application.BackEnd.Localization;
 using MediCare.Common.Dto;
 using MediCare.Common.Enum;
+using MediCare.Common.Helper;
+using MediCare.Common.Helper;
 using MediCare.Common.Interface;
 using MediCare.Core.Entity.Entity;
 using MediCare.Core.IRepository.IUnitOfWork;
@@ -96,6 +98,9 @@ public class ClinicDoctorAppService : BaseAppService, IClinicDoctorAppService
         if (request.ConsultationDurationMinutes > 480)
             return response.GetErrorResponse("Consultation duration can be at most 480 minutes.");
 
+        if (request.ConsultationFee < 0 || request.ConsultationFee > 100000)
+            return response.GetErrorResponse("Visit fee must be between 0 and 100,000 EGP.");
+
         var validationMessage = ValidateWorkingHours(request.WorkingHours);
 
         if (validationMessage != null)
@@ -132,6 +137,17 @@ public class ClinicDoctorAppService : BaseAppService, IClinicDoctorAppService
             clinicDoctor.DeleteStatusId = (int)DeleteStatusEnum.NotDeleted;
             clinicDoctor.LastModifierUserId = CurrentUser.UserId;
             clinicDoctor.LastModificationTime = DateTime.UtcNow;
+
+            // The price is stored on the doctor, so it is only written when the
+            // clinic actually gives one; a blank 0 keeps whatever the doctor had.
+            if (request.ConsultationFee > 0 && doctor.ConsultationFee != request.ConsultationFee)
+            {
+                doctor.ConsultationFee = request.ConsultationFee;
+                doctor.LastModifierUserId = CurrentUser.UserId;
+                doctor.LastModificationTime = DateTime.UtcNow;
+
+                UnitOfWork.DoctorRepository.Update(doctor);
+            }
 
             if (existing == null)
             {
@@ -180,6 +196,9 @@ public class ClinicDoctorAppService : BaseAppService, IClinicDoctorAppService
         if (request.ConsultationDurationMinutes > 480)
             return response.GetErrorResponse("Consultation duration can be at most 480 minutes.");
 
+        if (request.ConsultationFee < 0 || request.ConsultationFee > 100000)
+            return response.GetErrorResponse("Visit fee must be between 0 and 100,000 EGP.");
+
         var validationMessage = ValidateWorkingHours(request.WorkingHours);
 
         if (validationMessage != null)
@@ -205,6 +224,17 @@ public class ClinicDoctorAppService : BaseAppService, IClinicDoctorAppService
             clinicDoctor.LastModificationTime = DateTime.UtcNow;
 
             UnitOfWork.ClinicDoctorRepository.Update(clinicDoctor);
+
+            var doctor = await UnitOfWork.DoctorRepository.GetDoctorById(clinicDoctor.DoctorId);
+
+            if (doctor != null && doctor.ConsultationFee != request.ConsultationFee)
+            {
+                doctor.ConsultationFee = request.ConsultationFee;
+                doctor.LastModifierUserId = CurrentUser.UserId;
+                doctor.LastModificationTime = DateTime.UtcNow;
+
+                UnitOfWork.DoctorRepository.Update(doctor);
+            }
 
             await ReplaceWorkingHours(clinicDoctor, request.WorkingHours);
 
@@ -269,7 +299,7 @@ public class ClinicDoctorAppService : BaseAppService, IClinicDoctorAppService
             if (workingHours.Count > 0)
                 UnitOfWork.WorkingHourRepository.UpdateList(workingHours);
 
-            var futureSlots = await UnitOfWork.SlotRepository.GetByClinicDoctorId(clinicDoctorId, DateTime.Now);
+            var futureSlots = await UnitOfWork.SlotRepository.GetByClinicDoctorId(clinicDoctorId, ClinicClock.Now);
 
             foreach (var slot in futureSlots)
             {
@@ -342,7 +372,7 @@ public class ClinicDoctorAppService : BaseAppService, IClinicDoctorAppService
 
     private async Task SyncFutureSlots(ClinicDoctor clinicDoctor)
     {
-        var now = DateTime.Now;
+        var now = ClinicClock.Now;
         var horizon = now.Date.AddDays(7);
 
         var workingHours = await UnitOfWork.WorkingHourRepository.GetByClinicDoctorId(clinicDoctor.ClinicDoctorId);
@@ -461,6 +491,7 @@ public class ClinicDoctorAppService : BaseAppService, IClinicDoctorAppService
             DoctorPhone = entity.Doctor?.User?.PhoneNumber ?? string.Empty,
             SpecializationName =entity.Doctor?.Specialization?.EnName ?? string.Empty,
             ConsultationDurationMinutes =entity.ConsultationDurationMinutes,
+            ConsultationFee = entity.Doctor?.ConsultationFee ?? 0,
             IsActive = entity.IsActive,
             WorkingHours = entity.WorkingHours.Where(x =>x.DeleteStatusId ==(int)DeleteStatusEnum.NotDeleted)
                 .OrderBy(x => x.DayOfWeek)

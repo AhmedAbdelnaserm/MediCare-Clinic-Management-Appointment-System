@@ -1,6 +1,8 @@
 using MediCare.Application.BackEnd.Dto.SuperAdminDto;
 using MediCare.IApplication.BackEnd.IAppService;
 using MediCare.Common.Enum;
+using MediCare.Common.Helper;
+using MediCare.Common.Helper;
 using MediCare.Core.Entity.Entity;
 using MediCare.Core.IRepository.IUnitOfWork;
 
@@ -170,7 +172,7 @@ public class SuperAdminDirectoryAppService : ISuperAdminDirectoryAppService
                 AppointmentIncludes);
             var items = appointments.Select(MapAppointment).ToList();
 
-            var now = DateTime.Now;
+            var now = ClinicClock.Now;
             items = scope switch
             {
                 "today" => items.Where(a => a.StartAt.Date == now.Date).ToList(),
@@ -272,7 +274,7 @@ public class SuperAdminDirectoryAppService : ISuperAdminDirectoryAppService
         var status = Enum.IsDefined(typeof(AppointmentStatus), appointment.AppointmentStatusId)
             ? (AppointmentStatus)appointment.AppointmentStatusId
             : AppointmentStatus.Confirmed;
-        if (status == AppointmentStatus.Confirmed && appointment.EndAt < DateTime.Now)
+        if (status == AppointmentStatus.Confirmed && appointment.EndAt < ClinicClock.Now)
         {
             return "Awaiting report";
         }

@@ -1,4 +1,4 @@
-﻿@using MediCare.Application.BackEnd.Dto.ClinicDoctorDto
+@using MediCare.Application.BackEnd.Dto.ClinicDoctorDto
 
 @model ClinicDoctorDto
 
@@ -25,7 +25,7 @@
             <form asp-area="Admin"
                   asp-controller="Doctors"
                   asp-action="Edit"
-                  asp-route-clinicDoctorId="@Model.ClinicDoctorId"
+                  asp-route-id="@Model.ClinicDoctorId"
                   method="post">
 
                 @Html.AntiForgeryToken()
@@ -71,6 +71,27 @@
                            required />
 
                     <span asp-validation-for="ConsultationDurationMinutes"
+                          class="text-danger">
+                    </span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="ConsultationFee" class="form-label">
+                        Visit fee (EGP)
+                    </label>
+
+                    <input asp-for="ConsultationFee"
+                           type="number"
+                           min="0"
+                           max="100000"
+                           step="0.01"
+                           class="form-control" />
+
+                    <div class="form-text">
+                        What a patient pays for one visit. It shows on the public doctor list.
+                    </div>
+
+                    <span asp-validation-for="ConsultationFee"
                           class="text-danger">
                     </span>
                 </div>

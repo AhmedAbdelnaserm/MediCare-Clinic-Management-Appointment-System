@@ -91,7 +91,7 @@ public class MedicalRecordAppService : BaseAppService, IMedicalRecordAppService
 
         var records = await UnitOfWork.MedicalRecordRepository.GetWhereAsync(
             record => record.DoctorId == doctor.DoctorId && record.IsCurrent && record.DeleteStatusId == NotDeleted,
-            "Doctor.User,Doctor.Specialization,Patient.User,Appointment.Slot.ClinicDoctor.Clinic,Prescriptions");
+            "Doctor.User,Doctor.Specialization,Patient.User,Appointment.Slot.ClinicDoctor.Clinic,Prescriptions,Prescriptions.Items");
 
         var list = await MapList(records);
 
@@ -256,7 +256,7 @@ public class MedicalRecordAppService : BaseAppService, IMedicalRecordAppService
 
         var record = await UnitOfWork.MedicalRecordRepository.FirstOrDefaultAsync(
             item => item.MedicalRecordId == recordId && item.DeleteStatusId == NotDeleted,
-            "Doctor.User,Doctor.Specialization,Patient.User,Appointment.Slot.ClinicDoctor.Clinic,Prescriptions");
+            "Doctor.User,Doctor.Specialization,Patient.User,Appointment.Slot.ClinicDoctor.Clinic,Prescriptions,Prescriptions.Items");
 
         // The id comes from the URL, so it must never reach another doctor's record.
         if (record == null || record.DoctorId != doctor.DoctorId)
@@ -294,7 +294,7 @@ public class MedicalRecordAppService : BaseAppService, IMedicalRecordAppService
         var versions = await UnitOfWork.MedicalRecordRepository.GetWhereAsync(
             item => (item.MedicalRecordId == rootId || item.RootRecordId == rootId)
                     && item.DeleteStatusId == NotDeleted,
-            "Doctor.User,Doctor.Specialization,Patient.User,Appointment.Slot.ClinicDoctor.Clinic,Prescriptions");
+            "Doctor.User,Doctor.Specialization,Patient.User,Appointment.Slot.ClinicDoctor.Clinic,Prescriptions,Prescriptions.Items");
 
         var mapped = await MapList(versions);
 
@@ -326,7 +326,7 @@ public class MedicalRecordAppService : BaseAppService, IMedicalRecordAppService
 
         var record = await UnitOfWork.MedicalRecordRepository.FirstOrDefaultAsync(
             item => item.MedicalRecordId == recordId && item.DeleteStatusId == NotDeleted,
-            "Doctor.User,Doctor.Specialization,Patient.User,Appointment.Slot.ClinicDoctor.Clinic,Prescriptions");
+            "Doctor.User,Doctor.Specialization,Patient.User,Appointment.Slot.ClinicDoctor.Clinic,Prescriptions,Prescriptions.Items");
 
         if (record == null || record.DoctorId != doctor.DoctorId)
             return response.GetErrorResponse("This record was not found.");
@@ -738,6 +738,7 @@ public class MedicalRecordAppService : BaseAppService, IMedicalRecordAppService
                 : (string.IsNullOrWhiteSpace(record.Appointment.Slot.ClinicDoctor.Clinic.EnName)
                     ? record.Appointment.Slot.ClinicDoctor.Clinic.ArName
                     : record.Appointment.Slot.ClinicDoctor.Clinic.EnName),
+            ConsultationFee = doctor?.ConsultationFee ?? 0,
             Symptoms = record.Symptoms,
             Diagnosis = record.Diagnosis,
             TreatmentNotes = record.TreatmentNotes,

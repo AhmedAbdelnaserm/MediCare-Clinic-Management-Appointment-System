@@ -14,7 +14,8 @@ public class DoctorPatientDto
 
     public DateTime? NextVisitAt { get; set; }
 
-    public int AppointmentsCount { get; set; }
+    /// <summary>Visits that actually happened: past and not cancelled.</summary>
+    public int VisitsCount { get; set; }
 
     public int RecordsCount { get; set; }
 }

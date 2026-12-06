@@ -47,4 +47,16 @@ public class AppointmentsController : Controller
 
         return View(model);
     }
+
+    /// <summary>Closes one of the doctor's own visits as completed or a no-show.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Close(int id, int statusId, string? scope = null)
+    {
+        var response = await _appointmentService.CloseMyAppointment(id, statusId);
+
+        TempData[response.Code == ResultStatusEnum.Success ? "Success" : "Error"] = response.Message;
+
+        return RedirectToAction(nameof(Index), new { scope = scope ?? "today" });
+    }
 }
