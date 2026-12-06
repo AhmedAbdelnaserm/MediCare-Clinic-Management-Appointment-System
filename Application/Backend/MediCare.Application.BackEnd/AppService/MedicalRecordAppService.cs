@@ -419,7 +419,7 @@ public class MedicalRecordAppService : BaseAppService, IMedicalRecordAppService
 
         revision.Appointment = record.Appointment;
         revision.Doctor = record.Doctor;
-        revision.Patient = record.Patient;
+        revision.Patient = record.Patient!;
 
         return response.GetSuccessResponse(MapToDto(revision, attachments), "The record was updated. The previous version is kept in the history.");
     }

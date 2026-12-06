@@ -1,0 +1,51 @@
+@model MediCare.Application.BackEnd.Dto.DoctorDto.DoctorProfileDto
+@{
+    var parts = (Model.DoctorName ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var initials = parts.Length == 0 ? "DR" : string.Concat(parts.Take(2).Select(part => char.ToUpperInvariant(part[0])));
+}
+
+<form class="doctor-profile-editor" method="post" enctype="multipart/form-data"
+      action="@Url.Action("SaveProfile", "Profile", new { area = "Doctor" })"
+      data-profile-ajax-form data-doctor-editor>
+    @Html.AntiForgeryToken()
+
+    <div class="doctor-profile-editor-header">
+        <span class="avatar avatar--lg doctor-editor-avatar">
+            @initials
+            @if (Model.HasPhoto)
+            {
+                <img data-photo-preview src="@Url.Action("Photo", "Profile", new { area = "Doctor", v = DateTime.UtcNow.Ticks })" alt="Profile photo" />
+            }
+            else
+            {
+                <img data-photo-preview alt="Profile photo" hidden />
+            }
+        </span>
+        <div class="doctor-profile-editor-header-content">
+            <h3>@Model.DoctorName</h3>
+            <p>Update the photo and introduction patients see.</p>
+            <label class="profile-photo-picker" for="DoctorPanelPhoto">@DashIcon.Render("camera", 15) Choose photo</label>
+            <input class="profile-photo-input" id="DoctorPanelPhoto" type="file" name="photo" accept="image/jpeg,image/png,image/webp" />
+            <span class="profile-editor-hint">JPG, PNG or WEBP, up to 2 MB.</span>
+            @if (Model.HasPhoto)
+            {
+                <label class="profile-remove-photo"><input type="checkbox" name="removePhoto" value="true" data-remove-photo /> Remove current photo</label>
+            }
+        </div>
+    </div>
+
+    <div class="profile-editor-section">
+        <div class="profile-editor-heading">
+            <h3>About you</h3>
+            <p>Write a short introduction patients can read.</p>
+        </div>
+        <label class="profile-editor-label" for="DoctorPanelBio">Short bio</label>
+        <textarea class="input" id="DoctorPanelBio" name="bio" rows="5" maxlength="1000"
+                  placeholder="Your experience, focus areas, languages...">@Model.Bio</textarea>
+        <div class="profile-editor-count"><span data-bio-count>@((Model.Bio ?? string.Empty).Length)</span> / 1000</div>
+    </div>
+
+    <div class="profile-editor-message" data-form-message role="status" aria-live="polite" hidden></div>
+    <div class="profile-editor-message profile-editor-message--error" data-form-error role="alert" hidden></div>
+    <button type="submit" class="btn-primary profile-editor-save">@DashIcon.Render("check", 15) Save profile</button>
+</form>

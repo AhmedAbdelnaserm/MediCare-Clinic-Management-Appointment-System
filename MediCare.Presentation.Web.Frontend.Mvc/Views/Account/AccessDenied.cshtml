@@ -1,17 +1,11 @@
-﻿@{
+@{
     ViewData["Title"] = "Access Denied";
 }
 
-<div class="container text-center py-5">
-    <h1 class="display-4 text-danger">Access Denied</h1>
-
-    <p class="lead">
-        You don't have permission to access this resource.
-    </p>
-
-    <a asp-controller="Home"
-       asp-action="Index"
-       class="btn btn-primary">
-        Back to Home
-    </a>
-</div>
+<section class="public-message-card">
+    <span class="public-message-icon">@DashIcon.Render("shield", 26)</span>
+    <span class="about-eyebrow">ACCOUNT ACCESS</span>
+    <h1>Access denied</h1>
+    <p>You don't have permission to access this resource.</p>
+    <a asp-controller="Home" asp-action="Index" class="landing-btn landing-btn--primary">Back to home</a>
+</section>

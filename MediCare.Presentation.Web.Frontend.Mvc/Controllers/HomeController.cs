@@ -11,10 +11,9 @@ namespace MediCare.Presentation.Web.Frontend.Mvc.Controllers
             return View();
         }
 
-        // Temporary landing: the same welcome page serves as About for now.
         public IActionResult About()
         {
-            return View("Index");
+            return View();
         }
 
         public IActionResult Privacy()
@@ -30,7 +29,7 @@ namespace MediCare.Presentation.Web.Frontend.Mvc.Controllers
 
         // Friendly page for 404 and other status codes (UseStatusCodePagesWithReExecute).
         [Route("/Home/StatusCode")]
-        public IActionResult StatusCode(int code)
+        public new IActionResult StatusCode(int code)
         {
             ViewData["Code"] = code;
             return View();

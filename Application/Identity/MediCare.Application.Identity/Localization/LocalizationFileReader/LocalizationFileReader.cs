@@ -28,7 +28,7 @@ namespace MediCare.Application.Identity.Localization.LocalizationFileReader
                 return; // ملف مش مطلوب للـ host ده
 
             var list = JsonConvert.DeserializeObject<List<LocalizationFileDataDto>>(
-                File.ReadAllText(path));
+                File.ReadAllText(path)) ?? new List<LocalizationFileDataDto>();
 
             foreach (var item in list)
                 _data[item.Key] = item.LocalizedValue;

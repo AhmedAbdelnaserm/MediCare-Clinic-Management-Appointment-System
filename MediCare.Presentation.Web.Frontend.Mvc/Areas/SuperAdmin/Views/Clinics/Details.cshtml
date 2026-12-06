@@ -29,9 +29,8 @@
     <div class="panel-head">
         <div>
             <h2 class="panel-title">Overview</h2>
-            <p class="panel-sub">Clinic #@Model.ClinicId</p>
+            <p class="panel-sub">Clinic contact and location</p>
         </div>
-        <span class="badge badge--active">Active</span>
     </div>
 
     <div class="detail-grid">
@@ -40,15 +39,15 @@
             <span class="detail-value">@Model.EnName</span>
         </div>
         <div class="detail-item">
-            <span class="detail-label">Arabic name</span>
-            <span class="detail-value @(string.IsNullOrWhiteSpace(Model.ArName) ? "detail-value--muted" : "")">
-                @(string.IsNullOrWhiteSpace(Model.ArName) ? "-" : Model.ArName)
-            </span>
-        </div>
-        <div class="detail-item">
             <span class="detail-label">Phone</span>
             <span class="detail-value @(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "detail-value--muted" : "")">
                 @(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "-" : Model.PhoneNumber)
+            </span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">City</span>
+            <span class="detail-value @(string.IsNullOrWhiteSpace(Model.CityName) ? "detail-value--muted" : "")">
+                @(string.IsNullOrWhiteSpace(Model.CityName) ? "-" : Model.CityName)
             </span>
         </div>
         <div class="detail-item">

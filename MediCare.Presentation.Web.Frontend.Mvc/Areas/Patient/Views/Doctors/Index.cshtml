@@ -106,8 +106,8 @@
     </div>
 }
 
-<div class="panel-grid panel-grid--2b">
-    <section class="panel">
+<div class="doctor-search-layout">
+    <section class="panel doctor-results-panel">
         <div class="panel-head">
             <h2 class="panel-title">Doctors</h2>
             <span class="panel-link">@Model.DoctorPager.Total result(s)</span>
@@ -115,12 +115,22 @@
 
         @if (Model.DoctorPager.Total > 0)
         {
-            <div class="card-grid card-grid--2">
+            <div class="card-grid doctor-results-grid">
                 @foreach (var doctor in Model.Doctors)
                 {
-                    <article class="entity-card" data-searchable="@doctor.DoctorName @doctor.SpecializationName">
+                    <article class="entity-card doctor-entity-card" data-searchable="@doctor.DoctorName @doctor.SpecializationName">
+                        <div class="doctor-card-photo">
+                            @if (!string.IsNullOrWhiteSpace(doctor.ProfileImage))
+                            {
+                                <img src="@Url.Action("Photo", "Doctors", new { area = "Patient", id = doctor.DoctorId })" alt="Photo of @DoctorTitle(doctor.DoctorName)" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span class="doctor-card-placeholder">@DashIcon.Render("stethoscope", 32)</span>
+                            }
+                        </div>
                         <div class="entity-head">
-                            <span class="avatar avatar--lg">@Initials(doctor.DoctorName)@if (!string.IsNullOrWhiteSpace(doctor.ProfileImage)){<img src="@Url.Action("Photo", "Doctors", new { area = "Patient", id = doctor.DoctorId })" alt="" loading="lazy" onerror="this.remove()" />}</span>
+                            <span class="avatar avatar--lg doctor-card-initials">@Initials(doctor.DoctorName)</span>
                             <div class="row-main">
                                 <div class="entity-name">
                                     <a class="entity-link" asp-area="Patient" asp-controller="Doctors"
@@ -178,7 +188,7 @@
         }
     </section>
 
-    <section class="panel">
+    <section class="panel clinic-results-panel">
         <div class="panel-head">
             <h2 class="panel-title">Clinics</h2>
             <span class="panel-link">@Model.ClinicPager.Total result(s)</span>

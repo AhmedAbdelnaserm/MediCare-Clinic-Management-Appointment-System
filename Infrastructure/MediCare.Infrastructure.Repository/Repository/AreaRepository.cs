@@ -23,7 +23,7 @@ namespace MediCare.Infrastructure.Repository.Repository
             return await GetWhereAsync(a => a.DeleteStatusId == (int)DeleteStatusEnum.NotDeleted, includeProperties);
         }
 
-        public async Task<Area> GetArea(int areaId, string includeProperties = "")
+        public async Task<Area?> GetArea(int areaId, string includeProperties = "")
         {
             return await FirstOrDefaultAsync(a => a.DeleteStatusId == (int)DeleteStatusEnum.NotDeleted && a.AreaId == areaId, includeProperties);
         }

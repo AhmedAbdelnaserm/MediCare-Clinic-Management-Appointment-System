@@ -35,21 +35,9 @@
                 <div class="entity-sub">@Model.Email</div>
             </div>
         </div>
-
-        <span class="badge badge--@(Model.IsActive ? "active" : "muted")">
-            @(Model.IsActive ? "Active" : "Inactive")
-        </span>
     </div>
 
     <div class="detail-grid">
-        <div class="detail-item">
-            <span class="detail-label">Full name</span>
-            <span class="detail-value">@Model.FullName</span>
-        </div>
-        <div class="detail-item">
-            <span class="detail-label">Email</span>
-            <span class="detail-value">@Model.Email</span>
-        </div>
         <div class="detail-item">
             <span class="detail-label">Phone</span>
             <span class="detail-value @(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "detail-value--muted" : "")">
@@ -61,14 +49,6 @@
             <span class="detail-value @(string.IsNullOrWhiteSpace(Model.ClinicName) ? "detail-value--muted" : "")">
                 @(string.IsNullOrWhiteSpace(Model.ClinicName) ? "Not linked to a clinic" : Model.ClinicName)
             </span>
-        </div>
-        <div class="detail-item">
-            <span class="detail-label">Status</span>
-            <span class="detail-value">@(Model.IsActive ? "Active" : "Inactive")</span>
-        </div>
-        <div class="detail-item">
-            <span class="detail-label">Account id</span>
-            <span class="detail-value detail-value--muted">@Model.UserId</span>
         </div>
     </div>
 </section>

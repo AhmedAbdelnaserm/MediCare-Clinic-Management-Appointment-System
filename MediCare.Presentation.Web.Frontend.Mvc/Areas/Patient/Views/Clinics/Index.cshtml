@@ -10,12 +10,13 @@
     var cityId = ViewBag.CityId as int?;
     var areaId = ViewBag.AreaId as int?;
     var pager = ViewBag.Pager as PagerModel ?? new PagerModel();
+    var hasFilters = !string.IsNullOrWhiteSpace(term) || cityId.HasValue || areaId.HasValue;
 }
 
 <div class="page-head">
     <div>
         <h1 class="page-title">Clinics</h1>
-        <p class="page-sub">Browse every clinic and see its doctors</p>
+        <p class="page-sub">Explore clinic locations, contact details and the doctors who provide care.</p>
     </div>
 </div>
 
@@ -54,8 +55,8 @@
             </select>
         </div>
         <partial name="~/Views/Shared/Partials/_FilterPaging.cshtml" />
-        <button type="submit" class="btn-ghost">@DashIcon.Render("search", 15) Search</button>
-        @if (!string.IsNullOrWhiteSpace(term) || cityId.HasValue || areaId.HasValue)
+        <button type="submit" class="btn-primary">@DashIcon.Render("search", 15) Search clinics</button>
+        @if (hasFilters)
         {
             <a class="btn-ghost" asp-area="Patient" asp-controller="Clinics" asp-action="Index">Clear</a>
         }
@@ -73,25 +74,41 @@
 }
 else
 {
-    <div class="card-grid card-grid--2">
+    <div class="clinic-directory-grid">
         @foreach (var clinic in Model)
         {
-            <a class="entity-card entity-card--link" asp-area="Patient" asp-controller="Clinics"
+            <a class="clinic-directory-card" asp-area="Patient" asp-controller="Clinics"
                asp-action="Details" asp-route-id="@clinic.ClinicId"
                data-searchable="@clinic.Name @clinic.AreaName @clinic.CityName @clinic.Address">
-                <div class="entity-head">
-                    <span class="stat-icon stat-icon--green">@DashIcon.Render("clinic", 18)</span>
-                    <div class="row-main">
-                        <div class="entity-name">@clinic.Name</div>
-                        <div class="entity-sub">
-                            @DashIcon.Render("map-pin", 12)
-                            @(string.IsNullOrWhiteSpace(clinic.AreaName) ? clinic.Address : $"{clinic.AreaName}{(string.IsNullOrWhiteSpace(clinic.CityName) ? "" : $", {clinic.CityName}")}")
-                        </div>
+                <div class="clinic-directory-card-head">
+                    <span class="clinic-directory-icon">@DashIcon.Render("clinic", 21)</span>
+                    <span class="clinic-directory-count">@clinic.DoctorsCount @(clinic.DoctorsCount == 1 ? "doctor" : "doctors")</span>
+                </div>
+                <div class="clinic-directory-card-body">
+                    <h2>@clinic.Name</h2>
+                    <div class="clinic-directory-location">
+                        @DashIcon.Render("map-pin", 14)
+                        <span>@(string.IsNullOrWhiteSpace(clinic.AreaName) ? clinic.CityName : $"{clinic.AreaName}{(string.IsNullOrWhiteSpace(clinic.CityName) ? "" : $", {clinic.CityName}")}")</span>
+                    </div>
+                    <div class="clinic-directory-address">
+                        @DashIcon.Render("map-pin", 14)
+                        <span>@(string.IsNullOrWhiteSpace(clinic.Address) ? "Address not provided" : clinic.Address)</span>
+                    </div>
+                    <div class="clinic-directory-phone">
+                        @DashIcon.Render("user", 14)
+                        @if (!string.IsNullOrWhiteSpace(clinic.PhoneNumber))
+                        {
+                            <span>@clinic.PhoneNumber</span>
+                        }
+                        else
+                        {
+                            <span>Phone number not provided</span>
+                        }
                     </div>
                 </div>
-                <div class="entity-foot">
-                    <span class="badge badge--muted">@clinic.DoctorsCount doctor(s)</span>
-                    <span class="stat-link-hint">@DashIcon.Render("arrow-right", 14)</span>
+                <div class="clinic-directory-card-foot">
+                    <span>View clinic and doctors</span>
+                    <span class="clinic-directory-arrow">@DashIcon.Render("arrow-right", 15)</span>
                 </div>
             </a>
         }

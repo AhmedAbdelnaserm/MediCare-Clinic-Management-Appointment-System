@@ -5,6 +5,9 @@
 
 @{
     ViewData["Title"] = "Add Doctor";
+    ViewData["PageTitle"] = "Add Doctor";
+    ViewData["PageIcon"] = "stethoscope";
+    ViewData["RoleLabel"] = "Clinic Admin";
 
     var doctors = ViewBag.AvailableDoctors as List<DoctorResponseDto>
                   ?? new List<DoctorResponseDto>();
@@ -12,17 +15,12 @@
     var days = Enum.GetValues<DayOfWeek>();
 }
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>Add Doctor to Clinic</h2>
+<div class="page-head">
+    <div><h1 class="page-title">Add Doctor to Clinic</h1><p class="page-sub">Choose a doctor and set the clinic visit details and working hours.</p></div>
+    <div class="page-head-right"><a asp-area="Admin" asp-controller="Doctors" asp-action="Index" class="btn-ghost">@DashIcon.Render("arrow-right", 15) Back to doctors</a></div>
+</div>
 
-        <a asp-area="Admin"
-           asp-controller="Doctors"
-           asp-action="Index"
-           class="btn btn-secondary">
-            Back to Doctors
-        </a>
-    </div>
+<div class="container-fluid p-0">
 
     <div class="card shadow-sm">
         <div class="card-body">

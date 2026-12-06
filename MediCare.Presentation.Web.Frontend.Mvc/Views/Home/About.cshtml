@@ -1,0 +1,37 @@
+@{
+    ViewData["Title"] = "About MediCare";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/auth.css" />
+}
+
+<section class="about-hero">
+    <div class="about-hero-copy">
+        <h1>Care that feels connected.</h1>
+        <p>We bring patients, doctors and clinics together in one clear place, so every step from finding care to following up feels simpler.</p>
+        <a class="landing-btn landing-btn--primary" asp-controller="Account" asp-action="RegisterPatient">Join MediCare</a>
+    </div>
+    <img src="~/images/about.jpeg" alt="A welcoming clinical care environment" />
+</section>
+
+<section class="about-story landing-wrap">
+    <img src="~/images/about section.jpeg" alt="Healthcare professionals caring for patients" />
+    <div>
+        <h2>Better care starts with a clearer picture.</h2>
+        <p>MediCare helps patients find doctors and book visits, while giving care teams practical tools for appointments, schedules and medical records.</p>
+        <div class="about-values">
+            <div><strong>For patients</strong><span>Find care and keep track of visits.</span></div>
+            <div><strong>For doctors</strong><span>See your schedule and patient history.</span></div>
+            <div><strong>For clinics</strong><span>Coordinate teams and appointment availability.</span></div>
+        </div>
+    </div>
+</section>
+
+<section class="about-visit">
+    <img src="~/images/visit.jpeg" alt="A patient visiting a doctor" />
+    <div>
+        <h2>From finding a doctor to following up.</h2>
+        <p>Keep appointments, care teams and visit information together as your needs change.</p>
+    </div>
+</section>

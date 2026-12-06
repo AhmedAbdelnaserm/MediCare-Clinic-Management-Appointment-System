@@ -10,7 +10,7 @@
 }
 
 <div class="brand">
-    <span class="brand-logo">@DashIcon.Render("heart-pulse", 20, 2)</span>
+    <span class="brand-logo"><img src="~/images/logo.jpeg" alt="MediCare" /></span>
     <span class="brand-text">
         <span class="brand-title">MediCare</span>
         <span class="brand-sub">Clinic Management System</span>
@@ -53,12 +53,6 @@
             <a class="@Active("Doctors")" asp-area="Admin" asp-controller="Doctors" asp-action="Index">
                 @DashIcon.Render("stethoscope", 18)
                 <span>Manage Doctors</span>
-            </a>
-        </li>
-        <li>
-            <a class="@Active("Clinic")" asp-area="Admin" asp-controller="Clinic" asp-action="Index">
-                @DashIcon.Render("clinic", 18)
-                <span>My Clinic</span>
             </a>
         </li>
     </ul>

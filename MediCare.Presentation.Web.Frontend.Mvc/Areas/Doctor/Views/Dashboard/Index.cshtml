@@ -41,7 +41,7 @@
 <div class="stat-grid">
     @foreach (var stat in Model.Stats)
     {
-        <div class="stat-card">
+        <a class="stat-card stat-card--link" asp-area="Doctor" asp-controller="Appointments" asp-action="Index">
             <span class="stat-icon stat-icon--@stat.Tone">
                 @DashIcon.Render(stat.Icon, 20)
             </span>
@@ -49,7 +49,7 @@
                 <div class="stat-label">@stat.Label</div>
                 <div class="stat-value">@stat.Value</div>
             </div>
-        </div>
+        </a>
     }
 </div>
 

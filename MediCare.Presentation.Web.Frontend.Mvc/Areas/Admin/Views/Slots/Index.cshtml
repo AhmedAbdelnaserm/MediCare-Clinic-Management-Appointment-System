@@ -50,7 +50,7 @@
     <div class="panel-head">
         <div>
             <h2 class="panel-title">Generate slots</h2>
-            <p class="panel-sub">Preview first if you want to see what will change. Booked slots are never touched.</p>
+            <p class="panel-sub">Choose a doctor and date range. First preview the number of new and changed times; then generate to save available appointments for patients. Existing booked appointments are kept.</p>
         </div>
     </div>
 
@@ -76,9 +76,9 @@
                 }
             </select>
         </div>
-        <button type="submit" class="btn-ghost">@DashIcon.Render("search", 15) Preview</button>
+        <button type="submit" class="btn-ghost">@DashIcon.Render("search", 15) Preview changes</button>
         <button type="submit" class="btn-primary" formaction="@Url.Action("Generate", "Slots", new { area = "Admin" })">
-            @DashIcon.Render("clock", 15) Generate
+            @DashIcon.Render("clock", 15) Generate and save slots
         </button>
     </form>
 </section>

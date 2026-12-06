@@ -7,10 +7,9 @@
 }
 
 <section class="landing-hero landing-hero--full">
+    <img class="landing-hero-image" src="~/images/hero.jpeg" alt="Doctor ready to provide care" />
+    <div class="landing-hero-content">
     <div class="landing-wrap">
-        <span class="landing-hero-logo">
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></svg>
-        </span>
         <h1>Your health, one click away</h1>
         <p>MediCare brings clinics, doctors and patients onto one platform: find the right doctor, book your visit, and keep your medical records in one safe place.</p>
         <div class="landing-actions">
@@ -33,9 +32,15 @@
             </span>
         </div>
     </div>
+    </div>
 </section>
 
-<div class="landing-wrap">
+<section class="landing-section landing-care">
+    <div class="landing-wrap">
+        <div class="landing-section-heading">
+            <h2>Everything you need for a smoother care journey.</h2>
+            <p>Find the right care, keep track of your visits and stay connected with the people supporting your health.</p>
+        </div>
     <div class="landing-features">
         <div class="landing-feature">
             <h3>For patients</h3>
@@ -50,36 +55,46 @@
             <p>Manage doctors, schedules and appointments for the whole clinic from a single, clear control panel.</p>
         </div>
     </div>
+    </div>
+</section>
 
+<section class="landing-section landing-journey">
+    <div class="landing-wrap">
     <section class="landing-steps">
         <h2>How it works</h2>
+        <p class="landing-section-intro">A clear path from your first search to the follow-up after your visit.</p>
         <div class="landing-steps-grid">
             <div class="landing-step">
                 <span class="landing-step-num">1</span>
                 <h3>Create your account</h3>
-                <p>Sign up as a patient in under a minute, or register your clinic as a doctor.</p>
+                <p>Create a patient account to manage bookings, or choose doctor registration to connect with a clinic.</p>
             </div>
             <div class="landing-step">
                 <span class="landing-step-num">2</span>
                 <h3>Find your doctor</h3>
-                <p>Search by specialty, clinic or area and see who has time for you.</p>
+                <p>Explore doctors by specialty and clinic, then review the available appointment times.</p>
             </div>
             <div class="landing-step">
                 <span class="landing-step-num">3</span>
                 <h3>Book and show up</h3>
-                <p>Pick a free slot that suits you. Your visit and its notes stay on your profile.</p>
+                <p>Choose a suitable time and keep your appointments and visit information together in your account.</p>
             </div>
         </div>
     </section>
 </div>
+</section>
 
-<section class="landing-cta-band">
-    <div class="landing-wrap">
-        <h2>Ready for your next visit?</h2>
-        <p>Join MediCare and book your appointment today.</p>
-        <div class="landing-actions">
-            <a class="landing-btn landing-btn--primary" asp-controller="Account" asp-action="RegisterPatient">Get started</a>
-            <a class="landing-btn landing-btn--ghost" asp-controller="Account" asp-action="Login">Sign in</a>
-        </div>
+<section class="landing-section landing-care-tools">
+    <div class="landing-wrap landing-tools-grid">
+        <div class="landing-tools-copy">
+            <h2>Keep the details of your care within reach.</h2>
+            <p>Use your MediCare account to stay organized between appointments and make it easier to continue where your last visit ended.</p>
+            <ul class="landing-tools-list">
+                <li><span class="auth-dot"></span><span><strong>Appointments</strong> — review upcoming visits and booking details.</span></li>
+                <li><span class="auth-dot"></span><span><strong>Medical records</strong> — keep visit notes and prescriptions in one place.</span></li>
+                <li><span class="auth-dot"></span><span><strong>Care teams</strong> — find doctors and clinics that match your needs.</span></li>
+            </ul>
+                </div>
+        <img src="~/images/home.jpeg" alt="A welcoming MediCare environment for coordinated care" />
     </div>
 </section>

@@ -1,4 +1,4 @@
-﻿using MediCare.Presentation.Web.Frontend.Mvc.Helpers;
+using MediCare.Presentation.Web.Frontend.Mvc.Helpers;
 using MediCare.Application.Identity.Dto.ClinicAdminDto;
 using MediCare.Common.Dto;
 using MediCare.Common.Enum;
@@ -68,7 +68,7 @@ public class ClinicAdminsController : Controller
 
         if (response.Code != ResultStatusEnum.Success)
         {
-            ModelState.AddModelError(string.Empty, response.Message);
+            ModelState.AddModelError(string.Empty, response.Message ?? "The request could not be completed.");
             await LoadClinics();
             return View(model);
         }
@@ -125,7 +125,7 @@ public class ClinicAdminsController : Controller
 
         if (response.Code != ResultStatusEnum.Success)
         {
-            ModelState.AddModelError(string.Empty, response.Message);
+            ModelState.AddModelError(string.Empty, response.Message ?? "The request could not be completed.");
             ViewBag.UserId = id;
             await LoadClinics();
             return View(model);

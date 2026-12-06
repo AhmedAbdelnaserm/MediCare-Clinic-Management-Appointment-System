@@ -1,4 +1,4 @@
-﻿
+
 using MediCare.Presentation.Web.Frontend.Mvc.Helpers;
 using MediCare.Application.BackEnd.Dto.ClinicDto;
 using MediCare.Common.Dto;
@@ -71,7 +71,7 @@ public class ClinicsController : Controller
 
         if (response.Code != ResultStatusEnum.Success)
         {
-            ModelState.AddModelError(string.Empty, response.Message);
+            ModelState.AddModelError(string.Empty, response.Message ?? "The request could not be completed.");
             await LoadFormData(model.CityId);
             return View(model);
         }
@@ -130,7 +130,7 @@ public class ClinicsController : Controller
 
         if (response.Code != ResultStatusEnum.Success)
         {
-            ModelState.AddModelError(string.Empty, response.Message);
+            ModelState.AddModelError(string.Empty, response.Message ?? "The request could not be completed.");
             ViewBag.ClinicId = id;
             await LoadFormData(model.CityId);
             return View(model);
