@@ -38,7 +38,7 @@
 <div class="stat-grid">
     @foreach (var stat in Model.Stats)
     {
-        <div class="stat-card">
+        <a class="stat-card stat-card--link" asp-area="Admin" asp-controller="@(stat.Label.Contains("Doctor", StringComparison.OrdinalIgnoreCase) ? "Doctors" : stat.Label.Contains("Patient", StringComparison.OrdinalIgnoreCase) ? "Patients" : stat.Label.Contains("Utilization", StringComparison.OrdinalIgnoreCase) ? "Slots" : "Appointments")" asp-action="Index">
             <span class="stat-icon stat-icon--@stat.Tone">
                 @DashIcon.Render(stat.Icon, 20)
             </span>
@@ -46,7 +46,7 @@
                 <div class="stat-label">@stat.Label</div>
                 <div class="stat-value">@stat.Value</div>
             </div>
-        </div>
+        </a>
     }
 </div>
 
@@ -123,10 +123,6 @@
                     <span class="quick-label">Add Doctor</span>
                 </a>
 
-                <a class="quick-card" asp-area="Admin" asp-controller="Clinic" asp-action="Index">
-                    <span class="quick-icon stat-icon--orange">@DashIcon.Render("clinic", 17)</span>
-                    <span class="quick-label">My Clinic</span>
-                </a>
             </div>
         </section>
     </div>

@@ -5,7 +5,6 @@ using MediCare.Application.BackEnd.Localization;
 using MediCare.Common.Dto;
 using MediCare.Common.Enum;
 using MediCare.Common.Helper;
-using MediCare.Common.Helper;
 using MediCare.Common.Interface;
 using MediCare.Core.Entity.Entity;
 using MediCare.Core.IRepository.IUnitOfWork;

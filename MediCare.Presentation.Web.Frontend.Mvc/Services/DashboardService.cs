@@ -1,7 +1,6 @@
 using System.Globalization;
 using MediCare.Common.Enum;
 using MediCare.Common.Helper;
-using MediCare.Common.Helper;
 using MediCare.Infrastructure.Repository.Context;
 using MediCare.Presentation.Web.Frontend.Mvc.ViewModels.Dashboard;
 using Microsoft.EntityFrameworkCore;

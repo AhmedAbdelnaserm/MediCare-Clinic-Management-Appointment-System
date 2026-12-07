@@ -80,25 +80,27 @@
                             </span>
                         </td>
                         <td>
-                            <div class="row-actions">
-                                <a class="btn-ghost btn-xs" asp-action="Details" asp-route-id="@admin.UserId">
-                                    @DashIcon.Render("file-text", 13)
-                                    Details
-                                </a>
-                                <a class="btn-ghost btn-xs" asp-action="Edit" asp-route-id="@admin.UserId">
-                                    @DashIcon.Render("settings", 13)
-                                    Edit
-                                </a>
-                                <form asp-action="ToggleStatus" method="post" class="m-0"
-                                      onsubmit="return confirm('@statusConfirm');">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="id" value="@admin.UserId" />
-                                    <input type="hidden" name="isActive" value="@(admin.IsActive ? "false" : "true")" />
-                                    <button type="submit" class="btn-ghost btn-xs">
-                                        @DashIcon.Render(admin.IsActive ? "x" : "check", 13)
-                                        @(admin.IsActive ? "Deactivate" : "Activate")
-                                    </button>
-                                </form>
+                            <div class="dropdown row-actions">
+                                <button class="action-menu-trigger" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Choose an action" title="Choose an action">
+                                    @DashIcon.Render("chevron-down", 13)
+                                </button>
+                                <div class="dropdown-menu dropdown-menu-end action-menu">
+                                    <a class="dropdown-item" asp-action="Details" asp-route-id="@admin.UserId">
+                                        @DashIcon.Render("file-text", 15) Details
+                                    </a>
+                                    <a class="dropdown-item" asp-action="Edit" asp-route-id="@admin.UserId">
+                                        @DashIcon.Render("settings", 15) Edit
+                                    </a>
+                                    <form asp-action="ToggleStatus" method="post" class="m-0" onsubmit="return confirm('@statusConfirm');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@admin.UserId" />
+                                        <input type="hidden" name="isActive" value="@(admin.IsActive ? "false" : "true")" />
+                                        <button type="submit" class="dropdown-item">
+                                            @DashIcon.Render(admin.IsActive ? "x" : "check", 15)
+                                            @(admin.IsActive ? "Deactivate" : "Activate")
+                                        </button>
+                                    </form>
+                                </div>
                             </div>
                         </td>
                     </tr>

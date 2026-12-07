@@ -67,6 +67,9 @@ namespace MediCare.Application.BackEnd.AppService
                 return response;
 
             var doctor = await UnitOfWork.DoctorRepository.GetDoctorById(doctorId);
+            if (doctor is null)
+                return response.GetErrorResponse(Localization.GeneralError);
+
             Mapper.Map(doctorRequestDto, doctor);
             doctor.LastModifierUserId = CurrentUser.UserId
                  ?? throw new InvalidOperationException("Current user is not authenticated.");

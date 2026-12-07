@@ -14,5 +14,7 @@ public class DoctorScheduleItemDto
 
     public int ConsultationDurationMinutes { get; set; }
 
+    public decimal ConsultationFee { get; set; }
+
     public bool IsActive { get; set; }
 }

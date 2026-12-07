@@ -10,10 +10,11 @@
           href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
 
     <link rel="stylesheet" href="~/css/site.css" />
+    <link rel="stylesheet" href="~/css/auth.css" />
 
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body>
+<body class="public-site">
 
     <partial name="~/Views/Shared/Partials/_PublicNavbar.cshtml" />
 

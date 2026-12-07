@@ -1,4 +1,3 @@
-using MediCare.Application.BackEnd.Dto.DoctorDto;
 using MediCare.Common.Enum;
 using MediCare.Common.Interface;
 using MediCare.IApplication.BackEnd.IAppService;
@@ -26,63 +25,48 @@ public class ProfileController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public IActionResult Index()
     {
-        var response = await _profile.GetMyProfile();
-
-        ViewBag.Error = response.Code == ResultStatusEnum.Success ? null : response.Message;
-
-        return View(response.Data ?? new DoctorProfileDto());
+        return RedirectToAction("Index", "Dashboard", new { area = "Doctor" });
     }
 
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveBio(string? bio)
+    [HttpGet]
+    public async Task<IActionResult> EditPanel()
     {
-        var response = await _profile.UpdateMyBio(bio);
+        var response = await _profile.GetMyProfile();
+        if (response.Code != ResultStatusEnum.Success || response.Data == null)
+            return NotFound();
 
-        if (response.Code == ResultStatusEnum.Success)
-            TempData["Success"] = "Your bio was saved.";
-        else
-            TempData["Error"] = response.Message;
-
-        return RedirectToAction(nameof(Index));
+        return PartialView("_DoctorEditPanel", response.Data);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(3 * 1024 * 1024)]
-    public async Task<IActionResult> UploadPhoto(IFormFile? photo)
+    public async Task<IActionResult> SaveProfile(string? bio, IFormFile? photo, bool removePhoto = false)
     {
-        if (photo == null || photo.Length == 0)
+        if ((bio ?? string.Empty).Length > 1000)
+            return ProfileActionResult(false, "", "The bio can be at most 1000 characters.");
+
+        if (photo is { Length: > 0 })
         {
-            TempData["Error"] = "Please choose a photo first.";
-            return RedirectToAction(nameof(Index));
+            await using var stream = photo.OpenReadStream();
+            var photoResponse = await _profile.SetMyPhoto(stream, photo.Length);
+            if (photoResponse.Code != ResultStatusEnum.Success)
+                return ProfileActionResult(false, "", photoResponse.Message);
+        }
+        else if (removePhoto)
+        {
+            var photoResponse = await _profile.RemoveMyPhoto();
+            if (photoResponse.Code != ResultStatusEnum.Success)
+                return ProfileActionResult(false, "", photoResponse.Message);
         }
 
-        await using var stream = photo.OpenReadStream();
-        var response = await _profile.SetMyPhoto(stream, photo.Length);
-
-        if (response.Code == ResultStatusEnum.Success)
-            TempData["Success"] = "Your photo was updated.";
-        else
-            TempData["Error"] = response.Message;
-
-        return RedirectToAction(nameof(Index));
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RemovePhoto()
-    {
-        var response = await _profile.RemoveMyPhoto();
-
-        if (response.Code == ResultStatusEnum.Success)
-            TempData["Success"] = "Your photo was removed.";
-        else
-            TempData["Error"] = response.Message;
-
-        return RedirectToAction(nameof(Index));
+        var bioResponse = await _profile.UpdateMyBio(bio);
+        return ProfileActionResult(
+            bioResponse.Code == ResultStatusEnum.Success,
+            "Your profile was saved.",
+            bioResponse.Message);
     }
 
     [HttpGet]
@@ -93,5 +77,22 @@ public class ProfileController : Controller
             return NotFound();
 
         return PhotoResult.From(this, _fileStorage, key);
+    }
+
+    private IActionResult ProfileActionResult(bool succeeded, string successMessage, string? errorMessage)
+    {
+        if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+        {
+            return succeeded
+                ? Json(new { success = true, message = successMessage })
+                : BadRequest(new { success = false, message = errorMessage ?? "The profile could not be updated." });
+        }
+
+        if (succeeded)
+            TempData["Success"] = successMessage;
+        else
+            TempData["Error"] = errorMessage ?? "The profile could not be updated.";
+
+        return RedirectToAction("Index", "Dashboard", new { area = "Doctor" });
     }
 }

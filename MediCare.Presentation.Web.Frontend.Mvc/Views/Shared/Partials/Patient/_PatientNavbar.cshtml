@@ -29,13 +29,13 @@
         </div>
     </div>
 
-    <div class="user-chip">
+    <button type="button" class="user-chip profile-trigger" data-profile-toggle aria-label="Open profile actions">
         <span class="avatar avatar--sm">@initials</span>
         <span class="user-chip-text">
             <span class="user-chip-name">@displayName</span>
             <span class="user-chip-role">@roleLabel</span>
         </span>
-    </div>
+    </button>
 
     <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="m-0">
         @Html.AntiForgeryToken()

@@ -4,7 +4,7 @@ namespace MediCare.Core.IRepository.IRepository
 {
     public interface ICityRepository
     {
-        Task<City> GetCity(int cityId, string includeProperties = "");
+        Task<City?> GetCity(int cityId, string includeProperties = "");
         Task<List<City>> GetCities(string includeProperties = "");
     }
 }

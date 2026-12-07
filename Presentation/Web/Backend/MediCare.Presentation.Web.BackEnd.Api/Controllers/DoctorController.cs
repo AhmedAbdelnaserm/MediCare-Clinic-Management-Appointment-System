@@ -39,6 +39,11 @@ namespace MediCare.Presentation.Web.BackEnd.Api.Controllers
         [HttpPut("{doctorId:int}")]
         public async Task<IActionResult> UpdateDoctor(int doctorId, [FromBody] UpdateDoctorRequestDto? doctorRequestDto)
         {
+           if (doctorRequestDto is null)
+           {
+               return BadRequest();
+           }
+
            return Ok(await DoctorAppService.UpdateDoctor(doctorId, doctorRequestDto));
         }
         [HttpDelete("{doctorId:int}")]

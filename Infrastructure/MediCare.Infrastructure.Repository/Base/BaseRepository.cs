@@ -53,8 +53,8 @@ namespace MediCare.Infrastructure.Repository.Base
         #endregion
 
         #region Get Take Count
-        public async Task<List<T>> GetTakeCount<TKey>(int takeCount, Expression<Func<T, bool>> filter = null,
-            string includeProperties = "", Expression<Func<T, TKey>> sortingExpression = null,
+        public async Task<List<T>> GetTakeCount<TKey>(int takeCount, Expression<Func<T, bool>>? filter = null,
+            string includeProperties = "", Expression<Func<T, TKey>>? sortingExpression = null,
             SortDirectionEnum sortDir = SortDirectionEnum.Ascending)
         {
             IQueryable<T> query = AppDbContext.Set<T>();
@@ -94,7 +94,7 @@ namespace MediCare.Infrastructure.Repository.Base
         #endregion
 
         #region First Or Default
-        public async Task<T> FirstOrDefaultAsync(Expression<Func<T, bool>> filter)
+        public async Task<T?> FirstOrDefaultAsync(Expression<Func<T, bool>> filter)
         {
             IQueryable<T> query = AppDbContext.Set<T>();
 
@@ -105,7 +105,7 @@ namespace MediCare.Infrastructure.Repository.Base
             return await query.FirstOrDefaultAsync();
         }
 
-        public async Task<T> FirstOrDefaultAsync(Expression<Func<T, bool>> filter, string includeProperties = "")
+        public async Task<T?> FirstOrDefaultAsync(Expression<Func<T, bool>> filter, string includeProperties = "")
         {
             IQueryable<T> query = AppDbContext.Set<T>();
 
@@ -122,7 +122,7 @@ namespace MediCare.Infrastructure.Repository.Base
         #endregion
 
         #region Get Where
-        public async Task<List<T>> GetWhereAsync(Expression<Func<T, bool>> filter = null)
+        public async Task<List<T>> GetWhereAsync(Expression<Func<T, bool>>? filter = null)
         {
             IQueryable<T> query = AppDbContext.Set<T>();
 
@@ -133,7 +133,7 @@ namespace MediCare.Infrastructure.Repository.Base
             return await query.ToListAsync();
         }
 
-        public async Task<List<T>> GetWhereAsync(Expression<Func<T, bool>> filter = null, string includeProperties = "")
+        public async Task<List<T>> GetWhereAsync(Expression<Func<T, bool>>? filter = null, string includeProperties = "")
         {
             IQueryable<T> query = AppDbContext.Set<T>();
 
@@ -180,9 +180,11 @@ namespace MediCare.Infrastructure.Repository.Base
         #endregion
 
         #region Get Any
-        public async Task<bool> GetAnyAsync(Expression<Func<T, bool>> filter = null)
+        public async Task<bool> GetAnyAsync(Expression<Func<T, bool>>? filter = null)
         {
-            return await AppDbContext.Set<T>().AnyAsync(filter);
+            return filter is null
+                ? await AppDbContext.Set<T>().AnyAsync()
+                : await AppDbContext.Set<T>().AnyAsync(filter);
         }
         #endregion
 

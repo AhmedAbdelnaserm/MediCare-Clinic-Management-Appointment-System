@@ -4,21 +4,19 @@
 
 @{
     ViewData["Title"] = "Edit Doctor Schedule";
+    ViewData["PageTitle"] = "Edit Doctor Schedule";
+    ViewData["PageIcon"] = "clock";
+    ViewData["RoleLabel"] = "Clinic Admin";
 
     var days = Enum.GetValues<DayOfWeek>();
 }
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>Edit Doctor Schedule</h2>
+<div class="page-head">
+    <div><h1 class="page-title">Edit Doctor Schedule</h1><p class="page-sub">Update this doctor's fee, visit length and working hours.</p></div>
+    <div class="page-head-right"><a asp-area="Admin" asp-controller="Doctors" asp-action="Index" class="btn-ghost">@DashIcon.Render("arrow-right", 15) Back to doctors</a></div>
+</div>
 
-        <a asp-area="Admin"
-           asp-controller="Doctors"
-           asp-action="Index"
-           class="btn btn-secondary">
-            Back to Doctors
-        </a>
-    </div>
+<div class="container-fluid p-0">
 
     <div class="card shadow-sm">
         <div class="card-body">

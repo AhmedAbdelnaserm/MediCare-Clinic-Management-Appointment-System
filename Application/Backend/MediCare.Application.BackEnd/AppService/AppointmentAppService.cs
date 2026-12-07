@@ -6,8 +6,6 @@ using MediCare.Application.BackEnd.Localization;
 using MediCare.Common.Dto;
 using MediCare.Common.Enum;
 using MediCare.Common.Helper;
-using MediCare.Common.Helper;
-using MediCare.Common.Helper;
 using MediCare.Common.Interface;
 using MediCare.Core.Entity.Entity;
 using MediCare.Core.IRepository.IUnitOfWork;
@@ -533,7 +531,7 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
         var clinicDoctors = await UnitOfWork.ClinicDoctorRepository.GetWhereAsync(
             clinicDoctor => clinicDoctor.DoctorId == doctor.DoctorId
                             && clinicDoctor.DeleteStatusId == NotDeleted,
-            "Clinic,WorkingHours");
+            "Clinic,Doctor,WorkingHours");
 
         var schedule = clinicDoctors
             .SelectMany(clinicDoctor => clinicDoctor.WorkingHours
@@ -546,6 +544,7 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
                     StartTime = hour.StartTime,
                     EndTime = hour.EndTime,
                     ConsultationDurationMinutes = clinicDoctor.ConsultationDurationMinutes,
+                    ConsultationFee = clinicDoctor.Doctor.ConsultationFee,
                     IsActive = clinicDoctor.IsActive
                 }))
             .OrderBy(item => item.ClinicName)

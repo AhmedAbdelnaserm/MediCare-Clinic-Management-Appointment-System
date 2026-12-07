@@ -17,7 +17,7 @@ namespace MediCare.Infrastructure.Repository.Repository
             throw new NotImplementedException();
         }
 
-        public async Task<City> GetCity(int cityId, string includeProperties = "")
+        public async Task<City?> GetCity(int cityId, string includeProperties = "")
         {
             return await FirstOrDefaultAsync(c =>c.DeleteStatusId ==(int)DeleteStatusEnum.NotDeleted && c.CityId == cityId, includeProperties);
         }

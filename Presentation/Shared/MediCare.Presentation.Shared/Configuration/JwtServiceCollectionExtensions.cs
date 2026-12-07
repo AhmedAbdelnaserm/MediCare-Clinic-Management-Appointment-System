@@ -16,7 +16,13 @@ namespace MediCare.Presentation.Shared.Configuration
             // Configure strongly typed JWT settings
             services.Configure<JWT>(jwtSettings);
 
-            var key = Encoding.UTF8.GetBytes(jwtSettings["Key"]);
+            var signingKey = jwtSettings["Key"];
+            if (string.IsNullOrWhiteSpace(signingKey))
+            {
+                throw new InvalidOperationException("JWT:Key must be configured before JWT authentication is registered.");
+            }
+
+            var key = Encoding.UTF8.GetBytes(signingKey);
 
             services.AddAuthentication(options =>
             {

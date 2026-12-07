@@ -1,4 +1,4 @@
-﻿using MediCare.Presentation.Web.Frontend.Mvc.Helpers;
+using MediCare.Presentation.Web.Frontend.Mvc.Helpers;
 using MediCare.Application.BackEnd.Dto.ClinicDoctorDto;
 using MediCare.Application.BackEnd.Dto.ClinicDto;
 using MediCare.Application.BackEnd.Dto.DoctorDto;
@@ -64,7 +64,7 @@ public class DoctorsController : Controller
 
         if (response.Code != ResultStatusEnum.Success)
         {
-            ModelState.AddModelError(string.Empty, response.Message);
+            ModelState.AddModelError(string.Empty, response.Message ?? "The request could not be completed.");
             await LoadAvailableDoctors();
             return View(model);
         }
@@ -101,7 +101,7 @@ public class DoctorsController : Controller
 
         if (response.Code != ResultStatusEnum.Success)
         {
-            ModelState.AddModelError(string.Empty, response.Message);
+            ModelState.AddModelError(string.Empty, response.Message ?? "The request could not be completed.");
             return View(model);
         }
 

@@ -10,12 +10,12 @@ namespace MediCare.Core.IRepository.IRepository.Base
            Expression<Func<T, TKey>> sortingExpression, SortDirectionEnum sortDir = SortDirectionEnum.Ascending,
            string includeProperties = "");
         Task<List<T>> GetAllAsync();
-        Task<List<T>> GetTakeCount<TKey>(int takeCount, Expression<Func<T, bool>> filter = null, string includeProperties = "", Expression<Func<T, TKey>> sortingExpression = null, Common.Enum.SortDirectionEnum sortDir = Common.Enum.SortDirectionEnum.Ascending);
-        Task<T> FirstOrDefaultAsync(Expression<Func<T, bool>> filter);
-        Task<T> FirstOrDefaultAsync(Expression<Func<T, bool>> filter, string includeProperties = "");
-        Task<List<T>> GetWhereAsync(Expression<Func<T, bool>> filter = null);
-        Task<List<T>> GetWhereAsync(Expression<Func<T, bool>> filter = null, string includeProperties = "");
-        Task<bool> GetAnyAsync(Expression<Func<T, bool>> filter = null);
+        Task<List<T>> GetTakeCount<TKey>(int takeCount, Expression<Func<T, bool>>? filter = null, string includeProperties = "", Expression<Func<T, TKey>>? sortingExpression = null, Common.Enum.SortDirectionEnum sortDir = Common.Enum.SortDirectionEnum.Ascending);
+        Task<T?> FirstOrDefaultAsync(Expression<Func<T, bool>> filter);
+        Task<T?> FirstOrDefaultAsync(Expression<Func<T, bool>> filter, string includeProperties = "");
+        Task<List<T>> GetWhereAsync(Expression<Func<T, bool>>? filter = null);
+        Task<List<T>> GetWhereAsync(Expression<Func<T, bool>>? filter = null, string includeProperties = "");
+        Task<bool> GetAnyAsync(Expression<Func<T, bool>>? filter = null);
         Task<int> GetCountAsync();
         Task<int> GetCountAsync(Expression<Func<T, bool>> filter);
         Task CreateAsync(T entity);

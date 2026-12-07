@@ -366,16 +366,19 @@ public class AccountController : Controller
                 // sign back out and send a fresh code when the cooldown allows.
                 await _signInManager.SignOutAsync();
 
-                await _emailVerification.SendCodeAsync(
-                    loggedInUser.Email,
-                    EmailVerificationService.PurposeRegistration);
+                if (!string.IsNullOrWhiteSpace(loggedInUser.Email))
+                {
+                    await _emailVerification.SendCodeAsync(
+                        loggedInUser.Email,
+                        EmailVerificationService.PurposeRegistration);
+                }
 
                 TempData["VerifyInfo"] =
                     "Confirm your email first. We sent you a verification code.";
 
                 return RedirectToAction(
                     nameof(VerifyEmail),
-                    new { email = loggedInUser.Email });
+                    new { email = loggedInUser.Email ?? string.Empty });
             }
 
             if (!string.IsNullOrWhiteSpace(model.ReturnUrl) &&

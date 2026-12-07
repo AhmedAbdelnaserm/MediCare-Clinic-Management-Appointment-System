@@ -2,7 +2,6 @@ using MediCare.Application.BackEnd.Dto.SuperAdminDto;
 using MediCare.IApplication.BackEnd.IAppService;
 using MediCare.Common.Enum;
 using MediCare.Common.Helper;
-using MediCare.Common.Helper;
 using MediCare.Core.Entity.Entity;
 using MediCare.Core.IRepository.IUnitOfWork;
 
@@ -235,6 +234,7 @@ public class SuperAdminDirectoryAppService : ISuperAdminDirectoryAppService
             Email = doctor.User?.Email ?? string.Empty,
             Phone = doctor.User?.PhoneNumber ?? string.Empty,
             SpecializationName = doctor.Specialization?.EnName ?? string.Empty,
+            DoctorDegree = doctor.DoctorDegree ?? string.Empty,
             ClinicNames = clinicDoctors
                 .Where(cd => cd.DoctorId == doctor.DoctorId)
                 .Select(cd => cd.Clinic.EnName)

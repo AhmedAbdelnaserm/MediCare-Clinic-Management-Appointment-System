@@ -25,7 +25,7 @@ namespace MediCare.Infrastructure.Repository.Repository
             };
         }
 
-        public async Task<Clinic> GetClinic(int clinicId, string includeProperties = "")
+        public async Task<Clinic?> GetClinic(int clinicId, string includeProperties = "")
         {
             return await FirstOrDefaultAsync(c => c.DeleteStatusId == (int)DeleteStatusEnum.NotDeleted && c.ClinicId == clinicId, includeProperties);
         }

@@ -57,33 +57,47 @@
 }
 else
 {
-    <div class="card-grid">
+    <div class="doctor-schedule-grid">
         @foreach (var clinic in Model.ByClinic)
         {
-            <section class="entity-card">
-                <div class="entity-head">
-                    <span class="stat-icon stat-icon--blue">@DashIcon.Render("clinic", 18)</span>
-                    <div class="row-main">
-                        <div class="entity-name">@clinic.Key</div>
-                        <div class="entity-sub">@clinic.Count() working day(s) · @clinic.First().ConsultationDurationMinutes min per visit</div>
+            var clinicHours = clinic.OrderBy(entry => entry.DayOfWeek).ThenBy(entry => entry.StartTime).ToList();
+            <section class="doctor-schedule-card">
+                <div class="doctor-schedule-card-head">
+                    <span class="doctor-schedule-clinic-icon">@DashIcon.Render("clinic", 19)</span>
+                    <div class="doctor-schedule-clinic-title">
+                        <h2>@clinic.Key</h2>
+                        <span>@clinicHours.Count day(s) available</span>
+                    </div>
+                    <span class="doctor-schedule-day-count">@clinicHours.Count day(s)</span>
+                </div>
+
+                <div class="doctor-schedule-metrics">
+                    <div>
+                        <span>Visit duration</span>
+                        <strong>@clinicHours.First().ConsultationDurationMinutes <small>min</small></strong>
+                    </div>
+                    <div>
+                        <span>Consultation fee</span>
+                        <strong>@clinicHours.First().ConsultationFee.ToString("0.##") <small>EGP</small></strong>
+                    </div>
+                    <div>
+                        <span>Schedule status</span>
+                        <strong class="doctor-schedule-status">@(clinicHours.All(hour => hour.IsActive) ? "Active" : "Partly active")</strong>
                     </div>
                 </div>
 
-                <div class="row-list">
-                    @foreach (var item in clinic.OrderBy(entry => entry.DayOfWeek).ThenBy(entry => entry.StartTime))
+                <div class="doctor-schedule-hours">
+                    <h3>@DashIcon.Render("clock", 15) Working hours</h3>
+                    <div class="doctor-schedule-hours-list">
+                    @foreach (var item in clinicHours)
                     {
-                        <div class="row-item">
-                            <span class="row-time">@item.DayOfWeek.ToString().Substring(0, 3)</span>
-                            <div class="row-main">
-                                <div class="row-title">@item.StartTime.ToString("hh:mm tt") - @item.EndTime.ToString("hh:mm tt")</div>
-                                <div class="row-sub">@item.DayOfWeek</div>
-                            </div>
-                            @if (!item.IsActive)
-                            {
-                                <span class="badge badge--muted">Inactive</span>
-                            }
+                        <div class="doctor-schedule-hour @(item.IsActive ? "" : "is-inactive")">
+                            <strong>@item.DayOfWeek</strong>
+                            <span>@item.StartTime.ToString("hh:mm tt") <i>–</i> @item.EndTime.ToString("hh:mm tt")</span>
+                            @if (!item.IsActive) { <em>Inactive</em> }
                         </div>
                     }
+                    </div>
                 </div>
             </section>
         }
@@ -96,6 +110,7 @@ else
             <h2 class="panel-title">Bookable slots</h2>
             <p class="panel-sub">Open slots for patients, built from these working hours. Booked slots are never changed.</p>
         </div>
+        <span class="badge badge--muted">Next @Model.Days days</span>
     </div>
 
     @if (Model.SlotOverview.Count == 0)
@@ -107,6 +122,7 @@ else
     }
     else
     {
+        <div class="table-responsive">
         <table class="dash-table">
             <thead>
                 <tr>
@@ -146,7 +162,7 @@ else
                             }
                         </td>
                         <td>
-                            <form method="post" asp-area="Doctor" asp-controller="Schedule" asp-action="Generate" class="m-0">
+                            <form method="post" asp-area="Doctor" asp-controller="Schedule" asp-action="Generate" class="doctor-generate-form">
                                 <input type="hidden" name="clinicDoctorId" value="@row.ClinicDoctorId" />
                                 <select class="select" name="days" aria-label="Range">
                                     @foreach (var option in dayOptions)
@@ -154,12 +170,13 @@ else
                                         <option value="@option" selected="@(Model.Days == option)">@option days</option>
                                     }
                                 </select>
-                                <button type="submit" class="btn-ghost">Generate</button>
+                                <button type="submit" class="btn-primary">@DashIcon.Render("clock", 14) Generate</button>
                             </form>
                         </td>
                     </tr>
                 }
             </tbody>
         </table>
+        </div>
     }
 </section>
