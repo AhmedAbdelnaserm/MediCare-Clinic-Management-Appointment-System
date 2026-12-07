@@ -1,4 +1,4 @@
-﻿using MediCare.Application.BackEnd.Dto.ClinicDto;
+using MediCare.Application.BackEnd.Dto.ClinicDto;
 using MediCare.Common.Dto;
 using MediCare.Common.Enum;
 using MediCare.IApplication.BackEnd.IAppService;
@@ -23,28 +23,19 @@ public class ClinicController : Controller
         CityService = cityService;
     }
 
-    public async Task<IActionResult> Index()
+    public IActionResult Index()
     {
-        var response = await ClinicService.GetMyClinic();
-
-        if (response.Code != ResultStatusEnum.Success || response.Data == null)
-        {
-            ViewBag.Error = response.Message;
-            return View();
-        }
-
-        return View(response.Data);
+        return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
     }
 
-    public async Task<IActionResult> Edit()
+    [HttpGet]
+    public async Task<IActionResult> EditPanel()
     {
         var response = await ClinicService.GetMyClinic();
-
         if (response.Code != ResultStatusEnum.Success || response.Data == null)
             return NotFound();
 
         var clinic = response.Data;
-
         var model = new ClinicFormViewModel
         {
             EnName = clinic.EnName,
@@ -56,18 +47,19 @@ public class ClinicController : Controller
         };
 
         await LoadFormData(model.CityId);
-
-        return View(model);
+        return PartialView("_ClinicEditPanel", model);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(ClinicFormViewModel model)
+    public async Task<IActionResult> SaveFromPanel(ClinicFormViewModel model)
     {
         if (!ModelState.IsValid)
         {
-            await LoadFormData(model.CityId);
-            return View(model);
+            var errors = ModelState
+                .Where(item => item.Value?.Errors.Count > 0)
+                .ToDictionary(item => item.Key, item => item.Value!.Errors.Select(error => error.ErrorMessage).ToArray());
+            return BadRequest(new { errors });
         }
 
         var request = new UpdateClinicRequestDto
@@ -80,18 +72,11 @@ public class ClinicController : Controller
         };
 
         var response = await ClinicService.UpdateMyClinic(request);
-
         if (response.Code != ResultStatusEnum.Success)
-        {
-            ModelState.AddModelError(string.Empty, response.Message);
+            return BadRequest(new { errors = new { General = new[] { response.Message ?? "The clinic details could not be saved." } } });
 
-            await LoadFormData(model.CityId);
-            return View(model);
-        }
-
-        TempData["Success"] = response.Message;
-
-        return RedirectToAction(nameof(Index));
+        TempData["Success"] = response.Message ?? "Clinic details saved.";
+        return Json(new { success = true });
     }
 
     [HttpGet]

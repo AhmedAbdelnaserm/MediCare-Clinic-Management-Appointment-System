@@ -21,8 +21,13 @@
     ViewData["DisplayName"] = displayName;
 
     var roleLabel = ViewData["RoleLabel"] as string ?? "MediCare";
-    var pageTitle = ViewData["PageTitle"] as string ?? "Dashboard";
-    var pageIcon = ViewData["PageIcon"] as string ?? "grid";
+    var (profileController, profileAction, profileLabel) = area switch
+    {
+        "Doctor" => ("Profile", "Index", "Manage your profile"),
+        "Patient" => ("Profile", "Edit", "Edit personal and health details"),
+        "Admin" => ("Clinic", "Index", "Manage clinic details"),
+        _ => ("Clinics", "Index", "Browse clinic management")
+    };
 
     var initials = string.Concat(displayName
         .Split(' ', StringSplitOptions.RemoveEmptyEntries)
@@ -67,11 +72,6 @@
                     @DashIcon.Render("menu", 18)
                 </button>
 
-                <span class="title-pill">
-                    @DashIcon.Render(pageIcon, 17)
-                    <span class="title-pill-text">@pageTitle</span>
-                </span>
-
                 <partial name="@($"~/Views/Shared/Partials/{area}/{navbar}")" />
             </header>
 
@@ -82,6 +82,61 @@
         </div>
 
     </div>
+
+    <button type="button" class="profile-backdrop" data-profile-close aria-label="Close profile panel"></button>
+    <aside class="profile-drawer" id="profileDrawer" aria-label="Profile actions" aria-hidden="true">
+        <div class="profile-drawer-head">
+            <h2>Profile</h2>
+            <button type="button" class="profile-drawer-close" data-profile-close aria-label="Close">×</button>
+        </div>
+        <div class="profile-drawer-card">
+            <span class="avatar avatar--lg">@initials</span>
+            <h3 class="panel-title mt-3">@displayName</h3>
+            <p>@roleLabel</p>
+        </div>
+        @if (area == "Admin")
+        {
+            <div class="profile-drawer-editor">
+                <div class="profile-editor-heading">
+                    <h3>Clinic details</h3>
+                    <p>Update the information patients see.</p>
+                </div>
+                <div id="clinicProfileEditor"
+                     data-editor-url="@Url.Action("EditPanel", "Clinic", new { area = "Admin" })">
+                    <div class="profile-editor-loading">Loading clinic details…</div>
+                </div>
+            </div>
+        }
+        else if (area == "Doctor")
+        {
+            <div class="profile-drawer-editor">
+                <div id="doctorProfileEditor"
+                     data-editor-url="@Url.Action("EditPanel", "Profile", new { area = "Doctor" })">
+                    <div class="profile-editor-loading">Loading your profile…</div>
+                </div>
+            </div>
+        }
+        else if (area == "Patient")
+        {
+            <div class="profile-drawer-editor">
+                <div class="profile-editor-heading">
+                    <h3>Personal and health details</h3>
+                    <p>Keep your contact and health information up to date.</p>
+                </div>
+                <div id="patientProfileEditor"
+                     data-editor-url="@Url.Action("EditPanel", "Profile", new { area = "Patient" })">
+                    <div class="profile-editor-loading">Loading your profile…</div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <p class="page-sub">Update the information connected to your account.</p>
+            <a class="btn-primary w-100 justify-content-center mt-2" asp-area="@area" asp-controller="@profileController" asp-action="@profileAction">
+                @DashIcon.Render("user", 16) @profileLabel
+            </a>
+        }
+    </aside>
 
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/dashboard.js"></script>

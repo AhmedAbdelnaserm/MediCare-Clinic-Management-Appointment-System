@@ -235,6 +235,7 @@ public class SuperAdminDirectoryAppService : ISuperAdminDirectoryAppService
             Email = doctor.User?.Email ?? string.Empty,
             Phone = doctor.User?.PhoneNumber ?? string.Empty,
             SpecializationName = doctor.Specialization?.EnName ?? string.Empty,
+            DoctorDegree = doctor.DoctorDegree ?? string.Empty,
             ClinicNames = clinicDoctors
                 .Where(cd => cd.DoctorId == doctor.DoctorId)
                 .Select(cd => cd.Clinic.EnName)

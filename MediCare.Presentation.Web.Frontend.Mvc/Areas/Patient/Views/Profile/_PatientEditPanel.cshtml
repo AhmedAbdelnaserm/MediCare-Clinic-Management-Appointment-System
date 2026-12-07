@@ -1,0 +1,63 @@
+@model UpdatePatientProfileDto
+@{
+    var nameParts = (Model.FullName ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var initials = nameParts.Length == 0 ? "MC" : string.Concat(nameParts.Take(2).Select(part => char.ToUpperInvariant(part[0])));
+}
+
+<form class="patient-profile-editor" method="post"
+      action="@Url.Action("SaveProfile", "Profile", new { area = "Patient" })"
+      data-patient-editor-form>
+    @Html.AntiForgeryToken()
+
+
+    <section class="profile-editor-section">
+        <div class="profile-editor-heading">
+            <h3>Personal details</h3>
+            <p>Your name and contact information.</p>
+        </div>
+        <div class="profile-editor-fields">
+            <div class="field">
+                <label for="PatientPanelFullName">Full name</label>
+                <input class="input" type="text" id="PatientPanelFullName" name="FullName" value="@Model.FullName" maxlength="200" required />
+            </div>
+            <div class="field">
+                <label for="PatientPanelPhone">Phone</label>
+                <input class="input" type="tel" id="PatientPanelPhone" name="Phone" value="@Model.Phone" placeholder="01xxxxxxxxx" maxlength="20" required />
+            </div>
+            <div class="field">
+                <label for="PatientPanelDateOfBirth">Date of birth</label>
+                <input class="input" type="date" id="PatientPanelDateOfBirth" name="DateOfBirth" value="@(Model.DateOfBirth?.ToString("yyyy-MM-dd"))" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="field">
+                <label for="PatientPanelGenderId">Gender</label>
+                <select class="select" id="PatientPanelGenderId" name="GenderId">
+                    <option value="" selected="@(string.IsNullOrWhiteSpace(Model.GenderId))">Not specified</option>
+                    <option value="1" selected="@(Model.GenderId == "1")">Male</option>
+                    <option value="2" selected="@(Model.GenderId == "2")">Female</option>
+                    <option value="3" selected="@(Model.GenderId == "3")">Other</option>
+                </select>
+            </div>
+        </div>
+    </section>
+
+    <section class="profile-editor-section">
+        <div class="profile-editor-heading">
+            <h3>Health details</h3>
+            <p>These details help keep your care information together.</p>
+        </div>
+        <div class="profile-editor-fields">
+            <div class="field">
+                <label for="PatientPanelMedicalHistory">Medical history</label>
+                <textarea class="input" id="PatientPanelMedicalHistory" name="MedicalHistory" rows="3" maxlength="2000" placeholder="Chronic conditions, past surgeries…">@Model.MedicalHistory</textarea>
+            </div>
+            <div class="field">
+                <label for="PatientPanelAllergies">Allergies</label>
+                <textarea class="input" id="PatientPanelAllergies" name="Allergies" rows="3" maxlength="2000" placeholder="Medications, food…">@Model.Allergies</textarea>
+            </div>
+        </div>
+    </section>
+
+    <div class="profile-editor-message" data-patient-editor-success role="status" aria-live="polite" hidden></div>
+    <div class="profile-editor-message profile-editor-message--error" data-patient-editor-error role="alert" hidden></div>
+    <button type="submit" class="btn-primary profile-editor-save" data-patient-editor-save>@DashIcon.Render("check", 15) Save profile</button>
+</form>

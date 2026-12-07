@@ -15,7 +15,7 @@
         name.StartsWith("Dr", StringComparison.OrdinalIgnoreCase) ? name : $"Dr. {name}";
 }
 
-<div class="page-head">
+<div class="page-head clinic-details-page-head">
     <div>
         <h1 class="page-title">@Model.Name</h1>
         <p class="page-sub">@Model.AreaName@(string.IsNullOrWhiteSpace(Model.CityName) ? "" : $", {Model.CityName}")</p>
@@ -27,31 +27,48 @@
     </div>
 </div>
 
-<section class="panel mb-3">
-    <div class="detail-grid">
-        <div class="detail-item">
-            <div class="detail-label">Address</div>
-            <div class="detail-value @(string.IsNullOrWhiteSpace(Model.Address) ? "detail-value--muted" : "")">@(string.IsNullOrWhiteSpace(Model.Address) ? "-" : Model.Address)</div>
+<section class="clinic-details-overview mb-3">
+    <div class="clinic-details-banner">
+        <span class="clinic-details-mark">@DashIcon.Render("clinic", 26)</span>
+        <div class="clinic-details-banner-copy">
+            <span class="clinic-details-eyebrow">Clinic information</span>
+            <h2>@Model.Name</h2>
+            <p>@(string.IsNullOrWhiteSpace(Model.AreaName) && string.IsNullOrWhiteSpace(Model.CityName) ? "Location information unavailable" : $"{Model.AreaName}{(string.IsNullOrWhiteSpace(Model.CityName) ? "" : $", {Model.CityName}")}")</p>
         </div>
-        <div class="detail-item">
-            <div class="detail-label">Area</div>
-            <div class="detail-value">@Model.AreaName@(string.IsNullOrWhiteSpace(Model.CityName) ? "" : $", {Model.CityName}")</div>
+        <span class="clinic-details-doctor-total"><strong>@Model.Doctors.Count</strong><span>@(Model.Doctors.Count == 1 ? "doctor" : "doctors")</span></span>
+    </div>
+    <div class="clinic-details-contact-grid">
+        <div class="clinic-details-contact-item">
+            <span class="clinic-details-contact-icon">@DashIcon.Render("map-pin", 17)</span>
+            <div><span class="clinic-details-contact-label">Address</span><strong>@(string.IsNullOrWhiteSpace(Model.Address) ? "Address not provided" : Model.Address)</strong></div>
         </div>
-        <div class="detail-item">
-            <div class="detail-label">Phone</div>
-            <div class="detail-value @(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "detail-value--muted" : "")">@(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "-" : Model.PhoneNumber)</div>
+        <div class="clinic-details-contact-item">
+            <span class="clinic-details-contact-icon">@DashIcon.Render("map-pin", 17)</span>
+            <div><span class="clinic-details-contact-label">Area and city</span><strong>@(string.IsNullOrWhiteSpace(Model.AreaName) && string.IsNullOrWhiteSpace(Model.CityName) ? "Location not provided" : $"{Model.AreaName}{(string.IsNullOrWhiteSpace(Model.CityName) ? "" : $", {Model.CityName}")}")</strong></div>
         </div>
-        <div class="detail-item">
-            <div class="detail-label">Doctors</div>
-            <div class="detail-value">@Model.Doctors.Count</div>
+        <div class="clinic-details-contact-item">
+            <span class="clinic-details-contact-icon">@DashIcon.Render("user", 17)</span>
+            <div><span class="clinic-details-contact-label">Contact number</span>
+                @if (!string.IsNullOrWhiteSpace(Model.PhoneNumber))
+                {
+                    <a href="tel:@Model.PhoneNumber">@Model.PhoneNumber</a>
+                }
+                else
+                {
+                    <strong>Phone number not provided</strong>
+                }
+            </div>
         </div>
     </div>
 </section>
 
-<section class="panel">
+<section class="panel clinic-doctors-panel">
     <div class="panel-head">
-        <h2 class="panel-title">Doctors at this clinic</h2>
-        <span class="panel-link">@Model.Doctors.Count doctor(s)</span>
+        <div>
+            <h2 class="panel-title">Doctors at this clinic</h2>
+            <p class="clinic-doctors-subtitle">Explore the care team and consultation fees.</p>
+        </div>
+        <span class="clinic-doctors-count">@Model.Doctors.Count @(Model.Doctors.Count == 1 ? "doctor" : "doctors")</span>
     </div>
 
     @if (Model.Doctors.Count == 0)
@@ -63,21 +80,23 @@
     }
     else
     {
-        <div class="card-grid card-grid--2">
+        <div class="clinic-doctors-grid">
             @foreach (var doctor in Model.Doctors)
             {
-                <a class="entity-card entity-card--link" asp-area="Patient" asp-controller="Doctors"
+                <a class="clinic-doctor-card" asp-area="Patient" asp-controller="Doctors"
                    asp-action="Details" asp-route-id="@doctor.DoctorId"
                    data-searchable="@doctor.DoctorName @doctor.SpecializationName">
-                    <div class="entity-head">
-                        <span class="avatar avatar--lg">@Initials(doctor.DoctorName)</span>
-                        <div class="row-main">
-                            <div class="entity-name">@DoctorTitle(doctor.DoctorName)</div>
-                            <div class="entity-sub">@doctor.SpecializationName</div>
+                    <div class="clinic-doctor-card-main">
+                        <span class="clinic-doctor-avatar">@Initials(doctor.DoctorName)</span>
+                        <div class="clinic-doctor-copy">
+                            <h3>@DoctorTitle(doctor.DoctorName)</h3>
+                            <span>@doctor.SpecializationName</span>
                         </div>
+                        <span class="clinic-doctor-arrow">@DashIcon.Render("arrow-right", 15)</span>
                     </div>
-                    <div class="entity-foot">
-                        <div class="entity-fee">
+                    <div class="clinic-doctor-card-foot">
+                        <span class="clinic-doctor-fee-label">Consultation fee</span>
+                        <div class="clinic-doctor-fee">
                             @if (doctor.ConsultationFee > 0)
                             {
                                 @doctor.ConsultationFee.ToString("0.##") <span>EGP / visit</span>

@@ -12,6 +12,8 @@ public class SuperAdminDoctorDto
 
     public string SpecializationName { get; set; } = string.Empty;
 
+    public string DoctorDegree { get; set; } = string.Empty;
+
     public List<string> ClinicNames { get; set; } = new();
 
     public DateTime JoinedAt { get; set; }
