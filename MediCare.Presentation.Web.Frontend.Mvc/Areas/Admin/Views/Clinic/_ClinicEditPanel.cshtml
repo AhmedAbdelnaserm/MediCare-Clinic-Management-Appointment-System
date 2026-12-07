@@ -1,0 +1,57 @@
+@using MediCare.Common.Dto
+@using MediCare.Presentation.Web.Frontend.Mvc.Areas.Admin.ViewModels
+@model ClinicFormViewModel
+@{
+    var cities = ViewBag.Cities as List<TextValueBindingResponseDto> ?? new();
+    var areas = ViewBag.Areas as List<TextValueBindingResponseDto> ?? new();
+}
+
+<form data-clinic-editor-form method="post" action="@Url.Action("SaveFromPanel", "Clinic", new { area = "Admin" })">
+    @Html.AntiForgeryToken()
+    <div class="profile-editor-message" data-editor-message role="status" aria-live="polite" hidden></div>
+    <div class="profile-editor-message profile-editor-message--error" data-editor-errors role="alert" hidden></div>
+
+    <div class="profile-editor-fields">
+        <div class="field">
+            <label for="ClinicPanelName">Clinic name</label>
+            <input class="input" id="ClinicPanelName" name="EnName" value="@Model.EnName" maxlength="200" required />
+        </div>
+        <div class="field">
+            <label for="ClinicPanelPhone">Phone number</label>
+            <input class="input" id="ClinicPanelPhone" name="PhoneNumber" type="tel" value="@Model.PhoneNumber" maxlength="20" />
+        </div>
+        <div class="field">
+            <label for="ClinicPanelCity">City</label>
+            <select class="select" id="ClinicPanelCity" name="CityId" data-areas-url="@Url.Action("GetAreasByCity", "Clinic", new { area = "Admin" })" required>
+                <option value="">Select a city</option>
+                @foreach (var city in cities)
+                {
+                    <option value="@city.Id" selected="@(Model.CityId == city.Id)">@city.Name</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="ClinicPanelArea">Area</label>
+            <select class="select" id="ClinicPanelArea" name="AreaId" required>
+                <option value="">Select an area</option>
+                @foreach (var area in areas)
+                {
+                    <option value="@area.Id" selected="@(Model.AreaId == area.Id)">@area.Name</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="ClinicPanelAddress">Address</label>
+            <input class="input" id="ClinicPanelAddress" name="Address" value="@Model.Address" maxlength="300" required />
+        </div>
+        <div class="field">
+            <label for="ClinicPanelDescription">Description</label>
+            <textarea class="input" id="ClinicPanelDescription" name="EnDescription" rows="3" maxlength="1000">@Model.EnDescription</textarea>
+        </div>
+    </div>
+
+    <button type="submit" class="btn-primary profile-editor-save" data-editor-save>
+        @DashIcon.Render("check", 16)
+        Save clinic details
+    </button>
+</form>

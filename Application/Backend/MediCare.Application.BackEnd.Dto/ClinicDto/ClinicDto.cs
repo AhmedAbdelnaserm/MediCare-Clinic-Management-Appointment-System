@@ -13,6 +13,7 @@
         public int CityId { get; set; }
         public int AreaId { get; set; }
         public string AreaName { get; set; } = string.Empty;
+        public string CityName { get; set; } = string.Empty;
         #endregion
     }
 }

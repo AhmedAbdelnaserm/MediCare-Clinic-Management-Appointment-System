@@ -17,42 +17,51 @@ public class ProfileController : Controller
         _profileService = profileService;
     }
 
-    public async Task<IActionResult> Index()
-    {
-        var response = await _profileService.GetMyProfile();
-
-        ViewBag.Error = response.Code == ResultStatusEnum.Success ? null : response.Message;
-
-        return View(response.Data ?? new());
-    }
+    [HttpGet]
+    public IActionResult Index() => RedirectToAction("Index", "Dashboard", new { area = "Patient" });
 
     [HttpGet]
-    public async Task<IActionResult> Edit()
+    public async Task<IActionResult> EditPanel()
     {
         var response = await _profileService.GetMyProfileForEdit();
-
         if (response.Code != ResultStatusEnum.Success || response.Data == null)
-        {
-            TempData["Error"] = response.Message;
-            return RedirectToAction(nameof(Index));
-        }
+            return NotFound();
 
-        return View(response.Data);
+        return PartialView("_PatientEditPanel", response.Data);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(UpdatePatientProfileDto form)
+    public async Task<IActionResult> SaveProfile(UpdatePatientProfileDto form)
     {
-        var response = await _profileService.UpdateMyProfile(form);
+        if (string.IsNullOrWhiteSpace(form.FullName) || string.IsNullOrWhiteSpace(form.Phone))
+            return ProfileActionResult(false, "", "Full name and phone are required.");
 
-        if (response.Code != ResultStatusEnum.Success)
+        if (form.FullName.Length > 200 || form.Phone.Length > 20 ||
+            (form.MedicalHistory?.Length ?? 0) > 2000 || (form.Allergies?.Length ?? 0) > 2000)
+            return ProfileActionResult(false, "", "Some profile details are longer than allowed.");
+
+        var response = await _profileService.UpdateMyProfile(form);
+        return ProfileActionResult(
+            response.Code == ResultStatusEnum.Success,
+            "Your profile was updated.",
+            response.Message);
+    }
+
+    private IActionResult ProfileActionResult(bool succeeded, string successMessage, string? errorMessage)
+    {
+        if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
         {
-            ViewBag.Error = response.Message;
-            return View(form);
+            return succeeded
+                ? Json(new { success = true, message = successMessage })
+                : BadRequest(new { success = false, message = errorMessage ?? "Your profile could not be updated." });
         }
 
-        TempData["Success"] = "Your profile was updated.";
+        if (succeeded)
+            TempData["Success"] = successMessage;
+        else
+            TempData["Error"] = errorMessage ?? "Your profile could not be updated.";
+
         return RedirectToAction(nameof(Index));
     }
 }

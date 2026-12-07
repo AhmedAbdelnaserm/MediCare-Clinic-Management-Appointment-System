@@ -533,7 +533,7 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
         var clinicDoctors = await UnitOfWork.ClinicDoctorRepository.GetWhereAsync(
             clinicDoctor => clinicDoctor.DoctorId == doctor.DoctorId
                             && clinicDoctor.DeleteStatusId == NotDeleted,
-            "Clinic,WorkingHours");
+            "Clinic,Doctor,WorkingHours");
 
         var schedule = clinicDoctors
             .SelectMany(clinicDoctor => clinicDoctor.WorkingHours
@@ -546,6 +546,7 @@ public class AppointmentAppService : BaseAppService, IAppointmentAppService
                     StartTime = hour.StartTime,
                     EndTime = hour.EndTime,
                     ConsultationDurationMinutes = clinicDoctor.ConsultationDurationMinutes,
+                    ConsultationFee = clinicDoctor.Doctor.ConsultationFee,
                     IsActive = clinicDoctor.IsActive
                 }))
             .OrderBy(item => item.ClinicName)

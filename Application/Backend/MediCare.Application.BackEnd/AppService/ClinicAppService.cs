@@ -33,6 +33,7 @@ namespace MediCare.Application.BackEnd.AppService
                 return response.GetErrorResponse(Localization.NoDataFound);
 
             var responseDto = Mapper.Map<ClinicDto>(clinic);
+            responseDto.CityName = (await UnitOfWork.CityRepository.GetCity(responseDto.CityId))?.EnName ?? string.Empty;
 
             return response.GetSuccessResponse(responseDto, Localization.GeneralSuccess);
         }
@@ -166,6 +167,7 @@ namespace MediCare.Application.BackEnd.AppService
                 return response.GetErrorResponse(Localization.NoDataFound);
 
             var clinicDto = Mapper.Map<ClinicDto>(clinic);
+            clinicDto.CityName = (await UnitOfWork.CityRepository.GetCity(clinicDto.CityId))?.EnName ?? string.Empty;
 
             return response.GetSuccessResponse(
                 clinicDto,
